@@ -14,6 +14,9 @@ try:
     from poser_core.serialization import canonical_json, scene_hash
     from poser_core.assets import load_scene_meshes
     from poser_core.runtime import render_scene
+    from poser_core.pose_library import export_pose, export_pose_json, import_pose
+    from poser_core.pose_import import import_image_pose
+    from poser_core.bridge import BlenderFileBridgeClient
 except ImportError:  # pragma: no cover - installation path fallback
     sys.path.insert(0,str(Path(__file__).parents[1]/'src'))
     from poser_core.scene import load_scene_json
@@ -21,6 +24,9 @@ except ImportError:  # pragma: no cover - installation path fallback
     from poser_core.serialization import canonical_json, scene_hash
     from poser_core.assets import load_scene_meshes
     from poser_core.runtime import render_scene
+    from poser_core.pose_library import export_pose, export_pose_json, import_pose
+    from poser_core.pose_import import import_image_pose
+    from poser_core.bridge import BlenderFileBridgeClient
 
 try:
     import torch
@@ -90,6 +96,46 @@ class SA3DRenderPasses(io.ComfyNode if io else object):
         else: mask=tensor_mask(zm)
         return io.NodeOutput(rgb,dep,cn,wn,mask,out['keypoints_json'] if render_keypoints else '[]',out['pose_keypoint'] if render_keypoints else [],out['metadata_json'])
 
+class SA3DPoseImport(io.ComfyNode if io else object):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(node_id='SA3DPoseImport',display_name='SA3D Pose Import',category='SA3D/pose',description='Import a pose library document or weakly lift OpenPose keypoints into MVP limb IK.',inputs=[io.Custom('SA3D_SCENE').Input('scene'),io.String.Input('pose_json',multiline=True,default='',optional=True),io.Custom('POSE_KEYPOINT').Input('pose_keypoint',optional=True),io.Combo.Input('source_layout',options=['openpose_18','dwpose','mhr70','kimodo'],default='openpose_18'),io.String.Input('actor_id',default=''),io.Float.Input('depth_hint',default=4.0,min=.01,max=100.0)],outputs=[io.Custom('SA3D_SCENE').Output('scene'),io.String.Output('scene_json'),io.String.Output('import_report')])
+    @classmethod
+    def execute(cls,scene,pose_json='',pose_keypoint=None,source_layout='openpose_18',actor_id='',depth_hint=4.0):
+        aid=actor_id or scene['entities']['actors'][0]['id']
+        if pose_keypoint is not None:
+            out,rep=import_image_pose(scene,pose_keypoint,aid,depth_hint=depth_hint)
+        elif pose_json.strip():
+            out,rep=import_pose(scene,pose_json,aid)
+        else: raise ValueError('pose_json or pose_keypoint is required')
+        return io.NodeOutput(out,canonical_json(out),json.dumps(rep,sort_keys=True,separators=(',',':')))
+
+class SA3DPoseLibraryExport(io.ComfyNode if io else object):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(node_id='SA3DPoseLibraryExport',display_name='SA3D Pose Library Export',category='SA3D/pose',inputs=[io.Custom('SA3D_SCENE').Input('scene'),io.String.Input('actor_id',default=''),io.String.Input('pose_name',default='')],outputs=[io.String.Output('pose_json'),io.String.Output('pose_report')])
+    @classmethod
+    def execute(cls,scene,actor_id='',pose_name=''):
+        aid=actor_id or scene['entities']['actors'][0]['id']
+        return io.NodeOutput(export_pose_json(scene,aid,pose_name or None),json.dumps({'actor_id':aid,'format':'sa3d.pose_library.v1'},sort_keys=True))
+
+
+class SA3DBlenderSync(io.ComfyNode if io else object):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(node_id='SA3DBlenderSync',display_name='SA3D Blender Sync',category='SA3D/bridge',description='Optional out-of-process Blender file bridge. The core never imports bpy.',inputs=[io.Custom('SA3D_SCENE').Input('scene',optional=True),io.String.Input('endpoint',default='sa3d_bridge'),io.Combo.Input('operation',options=['capabilities','ping','push','pull','render'],default='ping'),io.Float.Input('timeout',default=10.0,min=.1,max=120.0)],outputs=[io.Custom('SA3D_SCENE').Output('scene'),io.String.Output('bridge_report'),io.String.Output('passes_zip_path')])
+    @classmethod
+    def execute(cls,scene=None,endpoint='sa3d_bridge',operation='ping',timeout=10.0):
+        client=BlenderFileBridgeClient(endpoint); method={'capabilities':'sa3d.capabilities.get','ping':'sa3d.scene.ping','push':'sa3d.scene.push','pull':'sa3d.scene.pull','render':'sa3d.render.request'}[operation]
+        params={}
+        if operation=='push':
+            if scene is None: raise ValueError('scene input is required for push')
+            params={'scene':scene}
+        result=client.call(method,params,timeout)
+        if operation=='pull': scene=result['scene']
+        return io.NodeOutput(scene,json.dumps(result,sort_keys=True,separators=(',',':')),result.get('passes_zip_path',''))
+
+
 class SA3DSceneExport(io.ComfyNode if io else object):
     @classmethod
     def define_schema(cls):
@@ -105,7 +151,7 @@ if io:
     class SA3DExtension(ComfyExtension):
         @override
         async def get_node_list(self):
-            return [SA3DSceneLoad,SA3DSceneEditor,SA3DRenderPasses,SA3DSceneExport]
+            return [SA3DSceneLoad,SA3DSceneEditor,SA3DRenderPasses,SA3DPoseImport,SA3DPoseLibraryExport,SA3DBlenderSync,SA3DSceneExport]
 
 async def comfy_entrypoint():
     if not io:

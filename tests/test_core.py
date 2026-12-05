@@ -96,3 +96,51 @@ def test_bundled_vertical_slice_glb_scene_renders():
     meshes=load_glb(ROOT/'assets/test/cc0-procedural-humanoid.glb')
     out=render_scene(scene,{'cc0-procedural-humanoid-glb':meshes},64,64)
     assert out['rgb'].sum()>0 and out['instance_ids'].max()==1
+
+def test_multi_actor_and_prop_staging():
+    from poser_core.glb import MeshData
+    scene,mesh=make_scene()
+    a2=copy.deepcopy(scene['entities']['actors'][0]); a2['id']='actor-2'; a2['instance_id']=2; a2['transform']['translation']=[.8,0,0]
+    scene['entities']['actors'].append(a2)
+    scene['assets'].append({'id':'cube','uri':'memory-cube','kind':'glb','media_type':'model/gltf-binary','license':{'spdx':'CC0-1.0','redistribution':'bundled-permitted'},'source':{'name':'test cube','revision':'test'}})
+    scene['entities']['props'].append({'id':'cube-1','instance_id':50,'asset_ref':'cube','transform':{'translation':[0,0,-1],'rotation':[0,0,0,1],'scale':[1,1,1]},'visible':True})
+    validate_scene_or_raise(scene)
+    v=np.array([[-.1,0,-.1],[.1,0,-.1],[0,.2,.1]],float); n=np.zeros_like(v); n[:,2]=1
+    cube=MeshData(v,n,np.array([[0,1,2]],dtype=np.int32),base_color=(1,0,0))
+    out=render_scene(scene,{'asset':[mesh],'cube':[cube]},64,64)
+    assert len(out['instance_masks'])==3
+    assert {m['entity_ref'] for m in out['instance_masks']}=={'actor','actor-2','cube-1'}
+
+def test_pose_library_roundtrip():
+    from poser_core.pose_library import export_pose,import_pose
+    scene,_=make_scene(); actor=scene['entities']['actors'][0]
+    actor['pose']['bones']['spine']={'rotation':[0,0,.38268343,.92387953]}
+    lib=export_pose(scene,'actor','test pose')
+    actor['pose']['bones'].pop('spine')
+    out,rep=import_pose(scene,lib,'actor')
+    assert rep['applied']==['spine'] and out['entities']['actors'][0]['pose']['bones']['spine']['rotation']==[0,0,.38268343,.92387953]
+    validate_scene_or_raise(out)
+
+def test_image_pose_ingestion_backprojects_to_ik():
+    from poser_core.pose_import import import_image_pose
+    scene,_=make_scene(); cam=scene['cameras'][0]
+    target=np.array([.35,1.25,0.]); xy,d=project_point(cam,target,64,64)
+    flat=[0.0]*54; idx=7*3; flat[idx:idx+3]=[float(xy[0]),float(xy[1]),1.0]
+    frames=[{'canvas_width':64,'canvas_height':64,'people':[{'pose_keypoints_2d':flat,'foot_keypoints_2d':[0.0]*18,'face_keypoints_2d':[0.0]*210,'hand_right_keypoints_2d':[0.0]*63,'hand_left_keypoints_2d':[0.0]*63}]}]
+    out,rep=import_image_pose(scene,frames,'actor',depth_hint=float(d))
+    assert 'left_arm' in rep['applied_chains']
+    fk=forward_kinematics(out['skeletons'][0],out['entities']['actors'][0]['pose'],out['entities']['actors'][0]['transform'])
+    assert np.linalg.norm(fk['leftHand'][:3,3]-target)<.08
+
+def test_blender_file_bridge_mock_ipc(tmp_path):
+    from poser_core.bridge import BlenderFileBridgeClient,MockBlenderBridgeServer,METHODS
+    scene,_=make_scene(); client=BlenderFileBridgeClient(tmp_path); server=MockBlenderBridgeServer(tmp_path)
+    def roundtrip(method,params=None):
+        rid=client.send(method,params); assert server.process_once(); return client.receive(rid)
+    caps=roundtrip('sa3d.capabilities.get'); assert set(caps['methods'])==METHODS
+    assert roundtrip('sa3d.scene.ping')['ok'] is True
+    pushed=roundtrip('sa3d.scene.push',{'scene':scene}); assert pushed['entities']==1
+    pulled=roundtrip('sa3d.scene.pull')['scene']; assert pulled==scene
+    job=roundtrip('sa3d.render.request',{'passes':['rgb','depth']})['job_id']
+    assert roundtrip('sa3d.render.status',{'job_id':job})['status']=='complete'
+    assert roundtrip('sa3d.render.fetch',{'job_id':job})['passes_zip_path'].endswith('.zip')
