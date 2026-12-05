@@ -222,3 +222,7 @@ def test_dwpose_layout_falls_back_to_shared_body_indices():
     body=out['pose_keypoint'][0]['people'][0]['pose_keypoints_2d']
     assert len(body)==54 and any(body[i+2]>0 for i in range(0,len(body),3))
     assert not any(out['pose_keypoint'][0]['people'][0]['face_keypoints_2d'])
+
+def test_actor_forward_semantic_axis_conversion():
+    assert np.allclose(canonical_to_blender_vec([0,0,1]),[0,-1,0])
+    assert np.allclose(canonical_to_unreal_vec([0,0,1]),[100,0,0])

@@ -4,7 +4,7 @@ The core is torch-independent. Torch is imported only when ComfyUI supplies it,
 solely to materialize IMAGE/MASK tensors.
 """
 from pathlib import Path
-import json, sys
+import json, sys, os
 import numpy as np
 
 # Support direct custom-node installation as well as source checkout execution.
@@ -39,6 +39,12 @@ except ImportError:  # ComfyUI host absent in unit-test environments
     ComfyExtension=object; io=None
     def override(x): return x
 
+
+def parse_json_limited(text,label='JSON',env_var='SA3D_MAX_SCENE_JSON_BYTES',default=16*1024*1024):
+    limit=int(os.environ.get(env_var,default))
+    if len(text.encode('utf-8'))>limit: raise ValueError(f'{label} exceeds {env_var}={limit} bytes')
+    return json.loads(text)
+
 def tensor_image(arr):
     a=np.asarray(arr)
     if a.ndim==2: a=np.repeat(a[:,:,None],3,axis=2)
@@ -60,7 +66,7 @@ class SA3DSceneLoad(io.ComfyNode if io else object):
         return io.Schema(node_id='SA3DSceneLoad',display_name='SA3D Scene Load',category='SA3D/scene',description='Validate and load a canonical SA3D scene manifest.',inputs=[io.String.Input('scene_json',multiline=True,default=''),io.Boolean.Input('strict',default=True)],outputs=[io.Custom('SA3D_SCENE').Output('scene'),io.String.Output('validation_report'),io.String.Output('scene_hash')])
     @classmethod
     def execute(cls,scene_json,strict):
-        scene=json.loads(scene_json); errs=validate_scene(scene)
+        scene=parse_json_limited(scene_json,'scene_json'); errs=validate_scene(scene)
         if strict and errs: raise ValueError(report_errors(errs))
         return io.NodeOutput(scene,report_errors(errs),scene_hash(scene))
 
@@ -70,7 +76,7 @@ class SA3DSceneEditor(io.ComfyNode if io else object):
         return io.Schema(node_id='SA3DSceneEditor',display_name='SA3D Scene Editor',category='SA3D/scene',description='Edit canonical scene JSON through the SA3D viewport widget.',inputs=[io.Custom('SA3D_SCENE').Input('scene',optional=True),io.String.Input('scene_json',multiline=True,default='')],outputs=[io.Custom('SA3D_SCENE').Output('scene'),io.String.Output('scene_json'),io.String.Output('validation_report'),io.String.Output('scene_hash')])
     @classmethod
     def execute(cls,scene=None,scene_json=''):
-        if scene_json.strip(): scene=json.loads(scene_json)
+        if scene_json.strip(): scene=parse_json_limited(scene_json,'scene_json')
         elif scene is None: raise ValueError('scene input or scene_json is required')
         errs=validate_scene(scene); text=canonical_json(scene)
         return io.NodeOutput(scene,text,report_errors(errs),scene_hash(scene))
@@ -104,9 +110,10 @@ class SA3DPoseImport(io.ComfyNode if io else object):
     def execute(cls,scene,pose_json='',pose_keypoint=None,source_layout='openpose_18',actor_id='',depth_hint=4.0):
         aid=actor_id or scene['entities']['actors'][0]['id']
         if pose_keypoint is not None:
+            if source_layout not in ('openpose_18','dwpose'): raise NotImplementedError(f'{source_layout} pose ingestion is not implemented; refusing to guess keypoint indices')
             out,rep=import_image_pose(scene,pose_keypoint,aid,depth_hint=depth_hint)
         elif pose_json.strip():
-            out,rep=import_pose(scene,pose_json,aid)
+            out,rep=import_pose(scene,parse_json_limited(pose_json,'pose_json','SA3D_MAX_POSE_JSON_BYTES',4*1024*1024),aid)
         else: raise ValueError('pose_json or pose_keypoint is required')
         return io.NodeOutput(out,canonical_json(out),json.dumps(rep,sort_keys=True,separators=(',',':')))
 
@@ -130,9 +137,14 @@ class SA3DBlenderSync(io.ComfyNode if io else object):
         params={}
         if operation=='push':
             if scene is None: raise ValueError('scene input is required for push')
+            errs=validate_scene(scene)
+            if errs: raise ValueError('refusing to push invalid scene: '+report_errors(errs))
             params={'scene':scene}
         result=client.call(method,params,timeout)
-        if operation=='pull': scene=result['scene']
+        if operation=='pull':
+            scene=result['scene']; errs=validate_scene(scene)
+            if errs: raise ValueError('bridge returned invalid scene: '+report_errors(errs))
+
         return io.NodeOutput(scene,json.dumps(result,sort_keys=True,separators=(',',':')),result.get('passes_zip_path',''))
 
 

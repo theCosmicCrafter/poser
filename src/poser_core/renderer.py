@@ -77,33 +77,38 @@ def _rasterize_once(instances,camera,width,height,lights,ambient,background):
         den=(ys[1]-ys[2])*(xs[0]-xs[2])+(xs[2]-xs[1])*(ys[0]-ys[2])
         if abs(den)<1e-12: return
         zval=pc[:,2]
-        for yy in range(miny,maxy+1):
-            for xx in range(minx,maxx+1):
-                X=xx+0.5; Y=yy+0.5
-                w0=((ys[1]-ys[2])*(X-xs[2])+(xs[2]-xs[1])*(Y-ys[2]))/den
-                w1=((ys[2]-ys[0])*(X-xs[2])+(xs[0]-xs[2])*(Y-ys[2]))/den
-                w2=1-w0-w1
-                if min(w0,w1,w2)<-1e-9: continue
-                if perspective:
-                    invz=w0/zval[0]+w1/zval[1]+w2/zval[2]
-                    if invz==0: continue
-                    z=1/invz; dep=-z
-                else:
-                    z=w0*zval[0]+w1*zval[1]+w2*zval[2]; dep=-z
-                if dep<near or dep<=0 or dep>=zbuf[yy,xx]: continue
-                if perspective:
-                    n=(w0*wnrm[0]/zval[0]+w1*wnrm[1]/zval[1]+w2*wnrm[2]/zval[2])*z
-                    pnt=(w0*wpos[0]/zval[0]+w1*wpos[1]/zval[1]+w2*wpos[2]/zval[2])*z
-                else:
-                    n=w0*wnrm[0]+w1*wnrm[1]+w2*wnrm[2]
-                    pnt=w0*wpos[0]+w1*wpos[1]+w2*wpos[2]
-                nl=np.linalg.norm(n)
-                if nl==0: continue
-                n=n/nl; nc=camrot@n
-                if nc[2]<0: n=-n; nc=-nc
-                shade=np.array(ambient,float)+shade_lights(n,pnt,lights)
-                zbuf[yy,xx]=dep; depth[yy,xx]=dep; ids[yy,xx]=emit.iid; wrld[yy,xx]=n
-                color[yy,xx]=np.asarray(emit.base[:3])*np.clip(shade,0,1)
+        Yg,Xg=np.mgrid[miny:maxy+1,minx:maxx+1]
+        X=Xg.astype(float)+0.5; Y=Yg.astype(float)+0.5
+        w0=((ys[1]-ys[2])*(X-xs[2])+(xs[2]-xs[1])*(Y-ys[2]))/den
+        w1=((ys[2]-ys[0])*(X-xs[2])+(xs[0]-xs[2])*(Y-ys[2]))/den
+        w2=1-w0-w1
+        inside=(w0>=-1e-9)&(w1>=-1e-9)&(w2>=-1e-9)
+        if perspective:
+            invz=w0/zval[0]+w1/zval[1]+w2/zval[2]
+            valid=inside&(invz!=0)
+            z=np.zeros_like(invz); np.divide(1.0,invz,out=z,where=valid); dep=-z
+            n=(w0[...,None]*wnrm[0]/zval[0]+w1[...,None]*wnrm[1]/zval[1]+w2[...,None]*wnrm[2]/zval[2])*z[...,None]
+            pnt=(w0[...,None]*wpos[0]/zval[0]+w1[...,None]*wpos[1]/zval[1]+w2[...,None]*wpos[2]/zval[2])*z[...,None]
+        else:
+            z=w0*zval[0]+w1*zval[1]+w2*zval[2]; dep=-z
+            valid=inside.copy()
+            n=w0[...,None]*wnrm[0]+w1[...,None]*wnrm[1]+w2[...,None]*wnrm[2]
+            pnt=w0[...,None]*wpos[0]+w1[...,None]*wpos[1]+w2[...,None]*wpos[2]
+        zsub=zbuf[miny:maxy+1,minx:maxx+1]
+        valid &= (dep>=near)&(dep>0)&(dep<zsub)
+        nl=np.linalg.norm(n,axis=2); valid &= nl>0
+        if not valid.any(): return
+        n[valid]=n[valid]/nl[valid,None]
+        nc=n@camrot.T
+        flip=(nc[:,:,2]<0)&valid
+        n[flip]*=-1
+        idx=np.flatnonzero(valid.ravel())
+        flatn=n.reshape(-1,3)[idx]; flatp=pnt.reshape(-1,3)[idx]
+        shade=np.asarray(ambient,float)+shade_lights_array(flatn,flatp,lights)
+        rgb=np.asarray(emit.base[:3])*np.clip(shade,0,1)
+        dsub=depth[miny:maxy+1,minx:maxx+1]; isub=ids[miny:maxy+1,minx:maxx+1]
+        wsub=wrld[miny:maxy+1,minx:maxx+1]; csub=color[miny:maxy+1,minx:maxx+1]
+        zsub[valid]=dep[valid]; dsub[valid]=dep[valid]; isub[valid]=emit.iid; wsub[valid]=n[valid]; csub[valid]=rgb
     for pos,norm,tri,base,iid in instances:
         hp=np.c_[pos,np.ones(len(pos))]; allpc=(view@hp.T).T[:,:3]
         emit.base=base; emit.iid=iid
@@ -128,6 +133,27 @@ def render_mesh_instances(instances,camera,width,height,lights=(),ambient=(0.03,
     cn=quantize_u8(encode_normals01(data['camera_normals'])); wn=quantize_u8(encode_normals01(data['world_normals']))
     cn[~valid]=0; wn[~valid]=0
     return RenderResult(quantize_u8(srgb_encode(rgb_linear)),encode_depth(data['depth'],camera['projection']['near'],camera['projection']['far'],16),cn,wn,data['ids'],data['depth'])
+
+def shade_lights_array(normals,points,lights):
+    out=np.zeros((len(normals),3))
+    for l in lights:
+        if not l.get('enabled',True): continue
+        col=np.asarray(l.get('color',[1,1,1]))*float(l.get('intensity',1))
+        typ=l.get('type')
+        if typ=='directional':
+            rot=l.get('transform',{}).get('rotation',[0,0,0,1])
+            direction=quat_to_mat(rot)@np.array([0.,0.,-1.])
+            nd=np.maximum(0.,normals@(-direction))
+            out += nd[:,None]*col
+        elif typ=='point':
+            lp=np.asarray(l.get('transform',{}).get('translation',[0,0,0]))
+            v=lp[None,:]-points; dist=np.linalg.norm(v,axis=1)
+            ok=dist>0
+            nd=np.zeros(len(points)); nd[ok]=np.maximum(0.,np.sum(normals[ok]*(v[ok]/dist[ok,None]),axis=1))/(dist[ok]*dist[ok])
+            out += nd[:,None]*col
+        elif typ not in ('directional','point'):
+            raise ValueError(f'unsupported enabled light type for CPU MVP renderer: {typ}')
+    return out
 
 def shade_lights(n,p,lights):
     out=np.zeros(3)

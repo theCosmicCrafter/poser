@@ -16,8 +16,12 @@ app.registerExtension({
       node._sa3dSeenUpdate = 0;
       node.addWidget("button", "Open SA3D viewport editor", null, () => {
         const value = sceneWidget()?.value || "";
-        localStorage.setItem(key, JSON.stringify({ scene_json: value, updated: Date.now() }));
-        window.open(`/extensions/poser/sa3d_scene_editor/index.html?sync=${encodeURIComponent(key)}`, `sa3d_editor_${node.id}`);
+        try {
+          localStorage.setItem(key, JSON.stringify({ scene_json: value, updated: Date.now() }));
+          window.open(`/extensions/poser/sa3d_scene_editor/index.html?sync=${encodeURIComponent(key)}`, `sa3d_editor_${node.id}`);
+        } catch (e) {
+          alert(`SA3D editor could not synchronize scene_json through localStorage: ${e.message}`);
+        }
       });
       node._sa3dSyncTimer = setInterval(() => {
         const raw = localStorage.getItem(key);
