@@ -48,7 +48,7 @@ def _canonical_dump(x: Any) -> str:
     if x is None or isinstance(x,(bool,int)) or isinstance(x,str): return json.dumps(x,ensure_ascii=False,allow_nan=False,separators=(',',':'))
     if isinstance(x,float): return _js_number_string(x)
     if isinstance(x,list): return '['+','.join(_canonical_dump(v) for v in x)+']'
-    if isinstance(x,dict): return '{'+','.join(json.dumps(str(k),ensure_ascii=False)+':'+_canonical_dump(x[k]) for k in sorted(x))+'}'
+    if isinstance(x,dict): return '{'+','.join(json.dumps(str(k),ensure_ascii=False)+':'+_canonical_dump(x[k]) for k in sorted(x,key=lambda v:str(v).encode('utf-16-be')))+'}'
     raise TypeError(f'non-JSON type at canonical serialization: {type(x).__name__}')
 
 def hash_payload(data: Any) -> bytes:
