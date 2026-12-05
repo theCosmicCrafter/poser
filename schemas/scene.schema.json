@@ -496,6 +496,7 @@
         "instance_id": {
           "type": "integer",
           "minimum": 1,
+          "maximum": 4294967295,
           "description": "Stable nonzero instance identifier used by instance-mask and object-id passes."
         },
         "asset_ref": {
@@ -547,7 +548,8 @@
         },
         "instance_id": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 4294967295
         },
         "asset_ref": {
           "type": "string",
@@ -618,7 +620,8 @@
         },
         "instance_id": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "maximum": 4294967295
         },
         "transform": {
           "$ref": "#/$defs/transform",

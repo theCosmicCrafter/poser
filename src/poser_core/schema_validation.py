@@ -46,6 +46,8 @@ def semantic_errors(scene):
         if isinstance(x,list) and len(x)==4 and all(isinstance(v,(int,float)) for v in x) and p.endswith('rotation'):
             n=sum(float(v)*float(v) for v in x)**0.5
             if abs(n-1)>1e-5: err(p,f'quaternion norm {n:.8g} differs from 1')
+            w=float(x[3]); lead=next((float(v) for v in x[:3] if abs(float(v))>1e-12),1.0)
+            if w < -1e-12 or (abs(w)<=1e-12 and lead<0): err(p,'quaternion sign is not canonical')
     entities=(scene.get('entities') or {})
     actors=entities.get('actors',[]); props=entities.get('props',[])
     cams=scene.get('cameras',[]); lights=scene.get('lights',[]); skels=scene.get('skeletons',[]); assets=scene.get('assets',[])

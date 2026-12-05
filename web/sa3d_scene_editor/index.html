@@ -1,7 +1,7 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>SA3D Scene Editor MVP</title>
 <style>body{margin:0;display:grid;grid-template-columns:1fr 360px;height:100vh;font:13px system-ui;background:#111;color:#ddd}#view{width:100%;height:100vh}#panel{overflow:auto;padding:10px;background:#1c1c1c;border-left:1px solid #333}textarea{width:100%;height:260px;background:#090909;color:#ddd;border:1px solid #444}button,select,input{font:inherit;margin:2px}label{display:block;margin-top:8px}.row{display:flex;gap:4px}.row input{width:70px}#hash{word-break:break-all;color:#8ecafc}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
 </head><body><div id="view"></div><div id="panel">
 <h2>SA3D Scene Editor MVP</h2>
 <p>Canonical state is quaternion-based JSON. Viewport objects are derived; edits commit back to JSON.</p>
