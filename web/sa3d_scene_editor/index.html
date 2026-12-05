@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SA3D Scene Editor MVP</title>
+<style>body{margin:0;display:grid;grid-template-columns:1fr 360px;height:100vh;font:13px system-ui;background:#111;color:#ddd}#view{width:100%;height:100vh}#panel{overflow:auto;padding:10px;background:#1c1c1c;border-left:1px solid #333}textarea{width:100%;height:260px;background:#090909;color:#ddd;border:1px solid #444}button,select,input{font:inherit;margin:2px}label{display:block;margin-top:8px}.row{display:flex;gap:4px}.row input{width:70px}#hash{word-break:break-all;color:#8ecafc}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div id="view"></div><div id="panel">
+<h2>SA3D Scene Editor MVP</h2>
+<p>Canonical state is quaternion-based JSON. Viewport objects are derived; edits commit back to JSON.</p>
+<input type="file" id="file"><button id="loadFixture">Load bundled fixture</button>
+<label>Scene JSON</label><textarea id="json"></textarea>
+<div>SHA-256 (excluding provenance.created_at)</div><div id="hash"></div>
+<label>Bone</label><select id="bone"></select>
+<label>FK local rotation degrees (X/Y/Z)</label><div class="row"><input id="rx" type="number" value="0"><input id="ry" type="number" value="0"><input id="rz" type="number" value="0"><button id="applyFk">Apply FK</button></div>
+<label>MVP IK chain</label><select id="chain"><option>left_arm</option><option>right_arm</option><option>left_leg</option><option>right_leg</option></select>
+<label>Target (metres)</label><div class="row"><input id="tx" type="number" value="0.35"><input id="ty" type="number" value="1.25"><input id="tz" type="number" value="0"><button id="applyIk">Solve IK</button></div>
+<button id="download">Download scene JSON</button>
+<p>Camera: drag orbit, wheel zoom, right-drag pan.</p>
+<script type="module" src="./editor.js"></script></div></body></html>
