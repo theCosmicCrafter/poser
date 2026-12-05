@@ -136,6 +136,15 @@ class SA3DBlenderSync(io.ComfyNode if io else object):
         return io.NodeOutput(scene,json.dumps(result,sort_keys=True,separators=(',',':')),result.get('passes_zip_path',''))
 
 
+def safe_output_path(output_path,root=None):
+    root=Path(root or Path.cwd()).resolve(); p=Path(output_path)
+    if p.is_absolute() or '..' in p.parts: raise ValueError('output_path must stay relative to the ComfyUI working directory')
+    out=(root/p).resolve()
+    try: out.relative_to(root)
+    except ValueError: raise ValueError('output_path escapes the ComfyUI working directory') from None
+    return out
+
+
 class SA3DSceneExport(io.ComfyNode if io else object):
     @classmethod
     def define_schema(cls):

@@ -1,4 +1,6 @@
-"""Isolated Blender-hosted SA3D file bridge adapter.
+"""
+SPDX-License-Identifier: GPL-3.0-only
+Isolated Blender-hosted SA3D file bridge adapter.
 
 Run inside Blender's Python interpreter, outside the MIT core package:
     blender --background --python bridges/blender/sa3d_file_bridge.py -- /path/to/bridge

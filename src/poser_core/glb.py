@@ -21,6 +21,7 @@ class MeshData:
     weights: np.ndarray|None=None
     inverse_bind: np.ndarray|None=None
     base_color: tuple=(0.8,0.8,0.8)
+    joint_names: list|None=None
 
 def load_glb(path):
     data=open(path,'rb').read()
@@ -44,10 +45,12 @@ def load_glb(path):
         return arr.copy()
     meshes=[]
     inverse_bind=None
+    joint_names=None
     if js.get('skins'):
         skin=js['skins'][0]
         if 'inverseBindMatrices' in skin:
             inverse_bind=accessor(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+        joint_names=[js.get('nodes',[])[j].get('name',str(j)) for j in skin.get('joints',[])] or None
     for mesh in js.get('meshes',[]):
         for prim in mesh.get('primitives',[]):
             if prim.get('mode',4)!=4: raise ValueError('only TRIANGLES primitives supported')
@@ -61,5 +64,5 @@ def load_glb(path):
             if 'material' in prim:
                 mat=js.get('materials',[])[prim['material']]
                 color=tuple(mat.get('pbrMetallicRoughness',{}).get('baseColorFactor',[.8,.8,.8,1])[:3])
-            meshes.append(MeshData(pos,norm,tri,joints,weights,inverse_bind,color))
+            meshes.append(MeshData(pos,norm,tri,joints,weights,inverse_bind,color,joint_names))
     return meshes

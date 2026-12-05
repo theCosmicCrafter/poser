@@ -69,6 +69,9 @@ def solve_two_bone_ik(skeleton,pose,actor_transform,chain,target,pole=None,twist
     # Approximate lower limb after rotating upper chain as a rigid body.
     v2=q1_apply(q1,C-B)
     q2=rotation_between(v2,T-Bp)
+    if twist:
+        axis=(T-Bp)/max(float(np.linalg.norm(T-Bp)),1e-12)
+        q2=quat_mul(quat_axis_angle(axis,float(twist)),q2)
     Rw1=fk[rootn][:3,:3]; Rw2=fk[midn][:3,:3]
     # These matrices include scale. MVP expects unit scale; normalize rotation extraction.
     q1w=quat_mul(q1,mat_to_quat(Rw1/np.linalg.norm(Rw1[:,0])))

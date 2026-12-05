@@ -31,7 +31,7 @@ function rebuild(){
  for(const b of sk.bones){const p=new THREE.Vector3().setFromMatrixPosition(world[b.name]); const s=new THREE.Mesh(new THREE.SphereGeometry(b.name.includes('Hand')||b.name.includes('Foot')?.035:.025,12,8),boneSel.value===b.name?selmat:mat); s.position.copy(p); s.userData.bone=b.name; s.onClick=()=>{boneSel.value=b.name;rebuild()}; jointObjects[b.name]=s; lineGroup.add(s); if(b.parent){const pp=new THREE.Vector3().setFromMatrixPosition(world[b.parent]); const g=new THREE.BufferGeometry().setFromPoints([pp,p]); lineGroup.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0x8ecafc})))}}
  scene3.add(lineGroup);
 }
-function loadText(text){sceneDoc=JSON.parse(text); const bones=sceneDoc.skeletons?.[0]?.bones||[]; boneSel.innerHTML=bones.map(b=>`<option>${b.name}</option>`).join(''); commit()}
+function loadText(text){sceneDoc=JSON.parse(text); const bones=sceneDoc.skeletons?.[0]?.bones||[]; boneSel.replaceChildren(...bones.map(b=>{const o=document.createElement('option');o.value=b.name;o.textContent=b.name;return o})); commit()}
 async function loadFixture(){const r=await fetch('./procedural_vertical_slice.json'); loadText(await r.text())}
 el('loadFixture').onclick=loadFixture;
 el('file').onchange=e=>e.target.files[0]?.text().then(loadText);

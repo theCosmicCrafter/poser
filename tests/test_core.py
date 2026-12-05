@@ -144,3 +144,39 @@ def test_blender_file_bridge_mock_ipc(tmp_path):
     job=roundtrip('sa3d.render.request',{'passes':['rgb','depth']})['job_id']
     assert roundtrip('sa3d.render.status',{'job_id':job})['status']=='complete'
     assert roundtrip('sa3d.render.fetch',{'job_id':job})['passes_zip_path'].endswith('.zip')
+
+def test_adversarial_asset_traversal_rejected(tmp_path):
+    from poser_core.assets import load_scene_meshes
+    scene,_=make_scene(); scene['assets'][0]['uri']='../outside.glb'
+    with pytest.raises(ValueError,match='escapes'):
+        load_scene_meshes(scene,tmp_path)
+
+def test_adversarial_glb_rejects_invalid_binary(tmp_path):
+    from poser_core.glb import load_glb
+    p=tmp_path/'bad.glb'; p.write_bytes(b'glTF'+b'\0'*100)
+    with pytest.raises(Exception): load_glb(p)
+
+def test_quaternion_multiplication_matches_matrix_composition():
+    rng=np.random.default_rng(11)
+    for _ in range(30):
+        qs=[]
+        for j in range(2):
+            a=rng.normal(size=3); a/=np.linalg.norm(a); ang=rng.uniform(-3,3); qs.append(np.array([*a*np.sin(ang/2),np.cos(ang/2)]))
+        v=rng.normal(size=3)
+        assert np.allclose(quat_to_mat(quat_mul(qs[0],qs[1]))@v,(quat_to_mat(qs[0])@quat_to_mat(qs[1]))@v,atol=1e-10)
+
+def test_bridge_error_response_is_structured(tmp_path):
+    from poser_core.bridge import BlenderFileBridgeClient,MockBlenderBridgeServer
+    c=BlenderFileBridgeClient(tmp_path); s=MockBlenderBridgeServer(tmp_path)
+    rid=c.send('sa3d.render.status',{'job_id':'missing'}); assert s.process_once(); assert c.receive(rid)['status']=='missing'
+    rid=c.send('sa3d.scene.pull'); assert s.process_once()
+    with pytest.raises(RuntimeError): c.receive(rid)
+
+def test_no_innerhtml_scene_injection_sink_in_editor():
+    js=(ROOT/'web/sa3d_scene_editor/editor.js').read_text(encoding='utf-8')
+    assert 'innerHTML' not in js and 'replaceChildren' in js
+
+def test_known_axis_rotation_coordinate_conversion():
+    a=math.sin(math.pi/4); q=[0,a,0,a]
+    assert np.allclose(canonical_to_blender_quat(q),[0,0,a,a],atol=1e-10)
+    assert np.allclose(canonical_to_unreal_quat(q),[0,0,-a,a],atol=1e-10)

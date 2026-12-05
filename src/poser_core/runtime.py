@@ -31,7 +31,9 @@ def actor_mesh_instances(scene,meshes_by_asset):
             anchors.append(anchors_from_keypoints(keypoint_anchor_positions(sk,fk,'openpose_18')))
         for mesh in meshes:
             if sk and mesh.joints is not None:
-                ordered=[fk[b['name']] for b in sk['bones']]
+                names=mesh.joint_names or [b['name'] for b in sk['bones']]
+                try: ordered=[fk[n] for n in names]
+                except KeyError as e: raise ValueError(f'GLB skin joint {e.args[0]} has no canonical skeleton bone') from None
                 pos,norm=skin_mesh(mesh,ordered)
             else:
                 pos,norm=static_transform_mesh(mesh,actor.get('transform'))

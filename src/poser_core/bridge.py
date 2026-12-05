@@ -46,8 +46,10 @@ class MockBlenderBridgeServer:
     def process_once(self):
         files=sorted(self.requests.glob('*.request.json'))
         if not files: return False
-        p=files[0]; req=read_json(p); result=self.handle(req['method'],req.get('params',{}),req['id'])
-        write_json(self.responses/(req['id']+'.response.json'),{'bridge_version':1,'id':req['id'],'result':result})
+        p=files[0]; req=read_json(p)
+        try: resp={'bridge_version':1,'id':req['id'],'result':self.handle(req['method'],req.get('params',{}),req['id'])}
+        except Exception as e: resp={'bridge_version':1,'id':req['id'],'error':str(e)}
+        write_json(self.responses/(req['id']+'.response.json'),resp)
         p.unlink(); return True
     def handle(self,method,params,rid):
         if method=='sa3d.capabilities.get': return {'adapter':'mock-blender','blender_version':'mock-5.2-lts','methods':sorted(METHODS),'coordinate_system':'blender-right-handed-z-up-meter'}
