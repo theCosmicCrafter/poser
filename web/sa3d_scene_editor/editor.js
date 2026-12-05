@@ -2,9 +2,18 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 const el=id=>document.getElementById(id);
+const syncKey=new URLSearchParams(location.search).get('sync');
 const view=el('view'), jsonBox=el('json'), boneSel=el('bone');
 let sceneDoc=null, jointObjects={}, lineGroup=null;
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(view.clientWidth,view.clientHeight); view.appendChild(renderer.domElement);
+let renderer;
+if(navigator.gpu){
+ try{
+  const mod=await import('three/addons/renderers/webgpu/WebGPURenderer.js');
+  const Cls=mod.default||mod.WebGPURenderer; renderer=new Cls({antialias:true}); await renderer.init(); renderer.userData={backend:'webgpu'};
+ }catch(e){console.warn('WebGPU initialization failed; falling back to WebGL2',e)}
+}
+if(!renderer){renderer=new THREE.WebGLRenderer({antialias:true}); renderer.userData={backend:'webgl2'}}
+renderer.setSize(view.clientWidth,view.clientHeight); view.appendChild(renderer.domElement);
 const scene3=new THREE.Scene(); scene3.background=new THREE.Color(0x151515);
 const camera=new THREE.PerspectiveCamera(35,view.clientWidth/view.clientHeight,.05,100); camera.position.set(0,1.2,4);
 const controls=new OrbitControls(camera,renderer.domElement); controls.target.set(0,1,0); controls.update();
@@ -17,13 +26,19 @@ function canonicalize(x){
 }
 function hashPayload(doc){const c=structuredClone(doc); if(c.provenance)delete c.provenance.created_at; return canonicalize(c)}
 async function updateHash(){const bytes=new TextEncoder().encode(hashPayload(sceneDoc)); const h=await crypto.subtle.digest('SHA-256',bytes); el('hash').textContent=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function commit(){jsonBox.value=JSON.stringify(sceneDoc,null,2); updateHash(); rebuild();}
-function eulerToQuat(x,y,z){const e=new THREE.Euler(x*Math.PI/180,y*Math.PI/180,z*Math.PI/180,'XYZ'); const q=new THREE.Quaternion().setFromEuler(e); return [q.x,q.y,q.z,q.w].map(v=>+v.toFixed(8))}
+function commit(){
+ const text=JSON.stringify(sceneDoc,null,2); jsonBox.value=text; updateHash(); rebuild();
+ if(syncKey)localStorage.setItem(syncKey,JSON.stringify({scene_json:text,updated:Date.now()}));
+}
+function canonQuat(q){if(q.w<0||(Math.abs(q.w)<1e-12&&[q.x,q.y,q.z].find(v=>Math.abs(v)>1e-12)<0)){q.x*=-1;q.y*=-1;q.z*=-1;q.w*=-1}return q}
+function eulerToQuat(x,y,z){const e=new THREE.Euler(x*Math.PI/180,y*Math.PI/180,z*Math.PI/180,'XYZ'); const q=canonQuat(new THREE.Quaternion().setFromEuler(e)); return [q.x,q.y,q.z,q.w].map(v=>+v.toFixed(8))}
 function trs(t){const m=new THREE.Matrix4(),q=new THREE.Quaternion(...t.rotation),s=new THREE.Vector3(...(t.scale||[1,1,1])); return m.compose(new THREE.Vector3(...t.translation),q,s)}
 function fkWorld(){
  const sk=sceneDoc.skeletons[0], actor=sceneDoc.entities.actors[0], pose=actor.pose?.bones||{}, bones=Object.fromEntries(sk.bones.map(b=>[b.name,b])), out={};
  function calc(n){if(out[n])return out[n]; const b=bones[n], rest=structuredClone(b.rest_transform),ov=pose[n]||{}; for(const k of['translation','rotation','scale'])if(ov[k])rest[k]=ov[k]; const local=trs(rest); const m=b.parent?calc(b.parent).clone().multiply(local):local; out[n]=m; return m}
- for(const b of sk.bones)calc(b.name); return {sk,actor,world:out};
+ for(const b of sk.bones)calc(b.name);
+ if(actor.transform){const am=trs(actor.transform); for(const n of Object.keys(out))out[n]=am.clone().multiply(out[n])}
+ return {sk,actor,world:out};
 }
 function rebuild(){
  if(!sceneDoc)return; if(lineGroup)scene3.remove(lineGroup); lineGroup=new THREE.Group(); jointObjects={};
@@ -33,6 +48,10 @@ function rebuild(){
 }
 function loadText(text){sceneDoc=JSON.parse(text); const bones=sceneDoc.skeletons?.[0]?.bones||[]; boneSel.replaceChildren(...bones.map(b=>{const o=document.createElement('option');o.value=b.name;o.textContent=b.name;return o})); commit()}
 async function loadFixture(){const r=await fetch('./procedural_vertical_slice.json'); loadText(await r.text())}
+
+if(syncKey){
+ try{const payload=JSON.parse(localStorage.getItem(syncKey)||'{}'); if(payload.scene_json)loadText(payload.scene_json)}catch(e){console.warn('invalid synced scene payload',e)}
+}
 el('loadFixture').onclick=loadFixture;
 el('file').onchange=e=>e.target.files[0]?.text().then(loadText);
 jsonBox.onchange=()=>loadText(jsonBox.value);

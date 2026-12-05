@@ -25,7 +25,11 @@ def cb_quat(q):
 def bc_quat(q):
     w,x,y,z=q; r=Quaternion((w,x,y,z)).to_matrix(); out=(A.transposed()@r@A).to_quaternion(); return (out.x,out.y,out.z,out.w)  # xyzw
 def read(p): return json.loads(p.read_text(encoding='utf-8'))
-def write(p,obj): p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(obj,sort_keys=True,separators=(',',':'))+'\n',encoding='utf-8')
+def write(p,obj):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    tmp=p.with_name(p.name+".tmp")
+    tmp.write_text(json.dumps(obj,sort_keys=True,separators=(',',':'))+chr(10),encoding="utf-8")
+    tmp.replace(p)
 def canonical_scene(): return json.loads(bpy.context.scene.get('sa3d_scene_json','{}'))
 def apply_scene(scene):
     bpy.context.scene['sa3d_scene_json']=json.dumps(scene,sort_keys=True,separators=(',',':'))

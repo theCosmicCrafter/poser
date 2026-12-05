@@ -26,8 +26,10 @@ def backproject_pixel(camera,px,py,width,height,depth):
 
 def import_image_pose(scene,pose_doc,actor_id,camera_id=None,depth_hint=4.0,person_index=0,min_score=.5):
     frames=parse_pose_frames(pose_doc); frame=frames[0]
-    person=frame['people'][min(person_index,len(frame['people'])-1)]
-    width=frame.get('canvas_width') or 1; height=frame.get('canvas_height') or 1
+    if person_index<0 or person_index>=len(frame['people']): raise ValueError('person_index out of range')
+    person=frame['people'][person_index]
+    width=frame.get('canvas_width'); height=frame.get('canvas_height')
+    if not width or not height: raise ValueError('pose frame requires canvas_width and canvas_height')
     camid=camera_id or scene.get('active_camera'); camera=next(c for c in scene['cameras'] if c['id']==camid)
     out=copy.deepcopy(scene); ai=next(i for i,a in enumerate(out['entities']['actors']) if a['id']==actor_id); actor=out['entities']['actors'][ai]
     sk=next(s for s in out['skeletons'] if s['id']==actor.get('skeleton_ref'))

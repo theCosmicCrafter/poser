@@ -15,7 +15,10 @@ def new_request(method,params=None,request_id=None):
     return {'bridge_version':1,'id':request_id or str(uuid.uuid4()),'method':method,'params':params or {}}
 
 def write_json(path,obj):
-    path=Path(path); path.parent.mkdir(parents=True,exist_ok=True); path.write_text(canonical_json(obj)+'\n',encoding='utf-8')
+    path=Path(path); path.parent.mkdir(parents=True,exist_ok=True)
+    tmp=path.with_name(path.name+'.tmp.'+uuid.uuid4().hex)
+    tmp.write_text(canonical_json(obj)+chr(10),encoding='utf-8')
+    tmp.replace(path)
 
 def read_json(path): return json.loads(Path(path).read_text(encoding='utf-8'))
 

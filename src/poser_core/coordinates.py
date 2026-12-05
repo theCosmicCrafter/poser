@@ -80,3 +80,12 @@ def canonical_to_blender_quat(q): return canonical_quat(mat_to_quat(convert_rota
 def blender_to_canonical_quat(q): return canonical_quat(mat_to_quat(convert_rotation_matrix(quat_to_mat(q),M_C_B)))
 def canonical_to_unreal_quat(q): return canonical_quat(mat_to_quat(convert_rotation_matrix(quat_to_mat(q),M_U_C)))
 def unreal_to_canonical_quat(q): return canonical_quat(mat_to_quat(convert_rotation_matrix(quat_to_mat(q),M_C_U)))
+
+def convert_rigid_transform(translation,rotation,pos_fn,rot_fn):
+    """Convert translation xyz + xyzw quaternion for a rigid transform."""
+    return pos_fn(translation).tolist(),rot_fn(rotation).tolist()
+
+def canonical_to_blender_transform(t,q): return convert_rigid_transform(t,q,canonical_to_blender_vec,canonical_to_blender_quat)
+def blender_to_canonical_transform(t,q): return convert_rigid_transform(t,q,blender_to_canonical_vec,blender_to_canonical_quat)
+def canonical_to_unreal_transform(t,q): return convert_rigid_transform(t,q,canonical_to_unreal_vec,canonical_to_unreal_quat)
+def unreal_to_canonical_transform(t,q): return convert_rigid_transform(t,q,unreal_to_canonical_vec,unreal_to_canonical_quat)

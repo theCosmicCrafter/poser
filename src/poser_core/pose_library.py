@@ -1,6 +1,7 @@
 """Versioned pose-library import/export."""
 import copy, json, math
 from .serialization import canonical_json
+from .coordinates import canonical_quat
 
 FORMAT='sa3d.pose_library.v1'
 
@@ -22,7 +23,7 @@ def import_pose(scene,pose_doc,actor_id,strict=True):
         q=v.get('rotation')
         ok=isinstance(q,list) and len(q)==4 and all(isinstance(x,(int,float)) and math.isfinite(x) for x in q) and abs(sum(x*x for x in q)**.5-1)<=1e-5
         if bn in valid and ok:
-            actor['pose']['bones'].setdefault(bn,{})['rotation']=q; applied.append(bn)
+            actor['pose']['bones'].setdefault(bn,{})['rotation']=[float(x) for x in canonical_quat(q)]; applied.append(bn)
         else:
             skipped.append(bn)
             if strict: raise ValueError(f'pose bone rejected: {bn}')

@@ -1,7 +1,7 @@
 """Deterministic analytic two-bone IK for MVP limb chains."""
 from __future__ import annotations
 import math, numpy as np
-from .coordinates import quat_mul, quat_to_mat, mat_to_quat, invert_trs
+from .coordinates import quat_mul, quat_to_mat, mat_to_quat, invert_trs, canonical_quat
 from .skeleton import forward_kinematics, bone_map
 
 MVP_CHAINS={
@@ -85,6 +85,7 @@ def solve_two_bone_ik(skeleton,pose,actor_transform,chain,target,pole=None,twist
         q1local=quat_mul(quat_inv(parent_rot),q1w)
     else: q1local=q1w
     q2local=quat_mul(quat_inv(q1w),q2w)
+    q1local=canonical_quat(q1local); q2local=canonical_quat(q2local)
     return {rootn:{'rotation':[float(x) for x in q1local]},midn:{'rotation':[float(x) for x in q2local]}}
 
 def q1_apply(q,v):

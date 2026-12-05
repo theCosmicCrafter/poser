@@ -70,22 +70,22 @@ class SA3DSceneEditor(io.ComfyNode if io else object):
         return io.Schema(node_id='SA3DSceneEditor',display_name='SA3D Scene Editor',category='SA3D/scene',description='Edit canonical scene JSON through the SA3D viewport widget.',inputs=[io.Custom('SA3D_SCENE').Input('scene',optional=True),io.String.Input('scene_json',multiline=True,default='')],outputs=[io.Custom('SA3D_SCENE').Output('scene'),io.String.Output('scene_json'),io.String.Output('validation_report'),io.String.Output('scene_hash')])
     @classmethod
     def execute(cls,scene=None,scene_json=''):
-        if scene is None:
-            if not scene_json.strip(): raise ValueError('scene input or scene_json is required')
-            scene=json.loads(scene_json)
+        if scene_json.strip(): scene=json.loads(scene_json)
+        elif scene is None: raise ValueError('scene input or scene_json is required')
         errs=validate_scene(scene); text=canonical_json(scene)
         return io.NodeOutput(scene,text,report_errors(errs),scene_hash(scene))
 
 class SA3DRenderPasses(io.ComfyNode if io else object):
     @classmethod
     def define_schema(cls):
-        return io.Schema(node_id='SA3DRenderPasses',display_name='SA3D Render Passes',category='SA3D/render',description='Render synchronized deterministic conditioning passes with the CPU reference renderer.',inputs=[io.Custom('SA3D_SCENE').Input('scene'),io.String.Input('camera_id',default=''),io.Int.Input('width',default=512,min=1,max=8192),io.Int.Input('height',default=512,min=1,max=8192),io.Boolean.Input('render_rgb',default=True),io.Boolean.Input('render_depth',default=True),io.Boolean.Input('render_camera_normals',default=True),io.Boolean.Input('render_world_normals',default=True),io.Boolean.Input('render_instance_masks',default=True),io.Boolean.Input('render_keypoints',default=True),io.Combo.Input('keypoint_layout',options=['openpose_18','dwpose_134'],default='openpose_18')],outputs=[io.Image.Output('rgb'),io.Image.Output('depth'),io.Image.Output('camera_normals'),io.Image.Output('world_normals'),io.Mask.Output('instance_masks'),io.String.Output('keypoints_json'),io.Custom('POSE_KEYPOINT').Output('pose_keypoint'),io.String.Output('metadata_json')])
+        return io.Schema(node_id='SA3DRenderPasses',display_name='SA3D Render Passes',category='SA3D/render',description='Render synchronized deterministic conditioning passes with the CPU reference renderer.',inputs=[io.Custom('SA3D_SCENE').Input('scene'),io.String.Input('camera_id',default=''),io.Int.Input('width',default=0,min=0,max=8192),io.Int.Input('height',default=0,min=0,max=8192),io.Boolean.Input('render_rgb',default=True),io.Boolean.Input('render_depth',default=True),io.Boolean.Input('render_camera_normals',default=True),io.Boolean.Input('render_world_normals',default=True),io.Boolean.Input('render_instance_masks',default=True),io.Boolean.Input('render_keypoints',default=True),io.Combo.Input('keypoint_layout',options=['openpose_18','dwpose_134'],default='openpose_18')],outputs=[io.Image.Output('rgb'),io.Image.Output('depth'),io.Image.Output('camera_normals'),io.Image.Output('world_normals'),io.Mask.Output('instance_masks'),io.String.Output('keypoints_json'),io.Custom('POSE_KEYPOINT').Output('pose_keypoint'),io.String.Output('metadata_json')])
     @classmethod
     def execute(cls,scene,camera_id,width,height,render_rgb,render_depth,render_camera_normals,render_world_normals,render_instance_masks,render_keypoints,keypoint_layout):
         root=Path(__file__).parents[1]
         meshes=load_scene_meshes(scene,root)
         out=render_scene(scene,meshes,width,height,camera_id or None,keypoint_layout)
-        z3=np.zeros((height,width,3),dtype=np.float32); zm=np.zeros((height,width),dtype=np.float32)
+        actual_h,actual_w=out['rgb'].shape[:2]
+        z3=np.zeros((actual_h,actual_w,3),dtype=np.float32); zm=np.zeros((actual_h,actual_w),dtype=np.float32)
         rgb=tensor_image(out['rgb'] if render_rgb else z3)
         dep=tensor_image((out['depth'].astype(np.float32)/65535.0) if render_depth else z3)
         cn=tensor_image(out['camera_normals'] if render_camera_normals else z3)
@@ -126,7 +126,7 @@ class SA3DBlenderSync(io.ComfyNode if io else object):
         return io.Schema(node_id='SA3DBlenderSync',display_name='SA3D Blender Sync',category='SA3D/bridge',description='Optional out-of-process Blender file bridge. The core never imports bpy.',inputs=[io.Custom('SA3D_SCENE').Input('scene',optional=True),io.String.Input('endpoint',default='sa3d_bridge'),io.Combo.Input('operation',options=['capabilities','ping','push','pull','render'],default='ping'),io.Float.Input('timeout',default=10.0,min=.1,max=120.0)],outputs=[io.Custom('SA3D_SCENE').Output('scene'),io.String.Output('bridge_report'),io.String.Output('passes_zip_path')])
     @classmethod
     def execute(cls,scene=None,endpoint='sa3d_bridge',operation='ping',timeout=10.0):
-        client=BlenderFileBridgeClient(endpoint); method={'capabilities':'sa3d.capabilities.get','ping':'sa3d.scene.ping','push':'sa3d.scene.push','pull':'sa3d.scene.pull','render':'sa3d.render.request'}[operation]
+        client=BlenderFileBridgeClient(safe_local_relative_path(endpoint,label='endpoint')); method={'capabilities':'sa3d.capabilities.get','ping':'sa3d.scene.ping','push':'sa3d.scene.push','pull':'sa3d.scene.pull','render':'sa3d.render.request'}[operation]
         params={}
         if operation=='push':
             if scene is None: raise ValueError('scene input is required for push')
@@ -136,13 +136,16 @@ class SA3DBlenderSync(io.ComfyNode if io else object):
         return io.NodeOutput(scene,json.dumps(result,sort_keys=True,separators=(',',':')),result.get('passes_zip_path',''))
 
 
-def safe_output_path(output_path,root=None):
-    root=Path(root or Path.cwd()).resolve(); p=Path(output_path)
-    if p.is_absolute() or '..' in p.parts: raise ValueError('output_path must stay relative to the ComfyUI working directory')
+def safe_local_relative_path(path_value,root=None,label='path'):
+    root=Path(root or Path.cwd()).resolve(); p=Path(path_value)
+    if p.is_absolute() or '..' in p.parts: raise ValueError(f'{label} must stay relative to the ComfyUI working directory')
     out=(root/p).resolve()
     try: out.relative_to(root)
-    except ValueError: raise ValueError('output_path escapes the ComfyUI working directory') from None
+    except ValueError: raise ValueError(f'{label} escapes the ComfyUI working directory') from None
     return out
+
+def safe_output_path(output_path,root=None):
+    return safe_local_relative_path(output_path,root,'output_path')
 
 
 class SA3DSceneExport(io.ComfyNode if io else object):
@@ -152,7 +155,7 @@ class SA3DSceneExport(io.ComfyNode if io else object):
     @classmethod
     def execute(cls,scene,format,include_skeleton,output_path):
         if format!='scene_json': raise NotImplementedError('GLB export is not implemented in the GATE 3 vertical slice')
-        text=canonical_json(scene); p=Path(output_path); p.parent.mkdir(parents=True,exist_ok=True); p.write_text(text+'\n',encoding='utf-8')
+        text=canonical_json(scene); p=safe_output_path(output_path); p.parent.mkdir(parents=True,exist_ok=True); tmp=p.with_name(p.name+'.tmp'); tmp.write_text(text+chr(10),encoding='utf-8'); tmp.replace(p)
         import hashlib
         return io.NodeOutput(str(p),hashlib.sha256(text.encode()).hexdigest(),'ok')
 
