@@ -1,0 +1,789 @@
+{
+  "version": 1,
+  "id": "cc0-procedural-vertical-slice",
+  "name": "CC0 procedural vertical slice",
+  "coordinate_system": {
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "unit": "meter",
+    "quaternion_order": "xyzw",
+    "matrix_layout": "column_major"
+  },
+  "assets": [
+    {
+      "id": "cc0-procedural-humanoid-glb",
+      "uri": "assets/test/cc0-procedural-humanoid.glb",
+      "kind": "glb",
+      "media_type": "model/gltf-binary",
+      "license": {
+        "spdx": "CC0-1.0",
+        "redistribution": "bundled-permitted",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": {
+        "name": "Project-authored procedural test humanoid",
+        "revision": "gate-3"
+      }
+    }
+  ],
+  "skeletons": [
+    {
+      "id": "cc0-procedural-humanoid-skeleton",
+      "name": "CC0 procedural humanoid",
+      "asset_ref": "cc0-procedural-humanoid-glb",
+      "bones": [
+        {
+          "name": "hips",
+          "parent": null,
+          "humanoid_role": "hips",
+          "rest_transform": {
+            "translation": [
+              0,
+              1,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "spine",
+          "parent": "hips",
+          "humanoid_role": "spine",
+          "rest_transform": {
+            "translation": [
+              0,
+              0.18,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "head",
+          "parent": "spine",
+          "humanoid_role": "head",
+          "rest_transform": {
+            "translation": [
+              0,
+              0.48,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "leftUpperArm",
+          "parent": "spine",
+          "humanoid_role": "leftUpperArm",
+          "rest_transform": {
+            "translation": [
+              0.18,
+              0.3,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "leftLowerArm",
+          "parent": "leftUpperArm",
+          "humanoid_role": "leftLowerArm",
+          "rest_transform": {
+            "translation": [
+              0.24,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "leftHand",
+          "parent": "leftLowerArm",
+          "humanoid_role": "leftHand",
+          "rest_transform": {
+            "translation": [
+              0.24,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "rightUpperArm",
+          "parent": "spine",
+          "humanoid_role": "rightUpperArm",
+          "rest_transform": {
+            "translation": [
+              -0.18,
+              0.3,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "rightLowerArm",
+          "parent": "rightUpperArm",
+          "humanoid_role": "rightLowerArm",
+          "rest_transform": {
+            "translation": [
+              -0.24,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "rightHand",
+          "parent": "rightLowerArm",
+          "humanoid_role": "rightHand",
+          "rest_transform": {
+            "translation": [
+              -0.24,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "leftUpperLeg",
+          "parent": "hips",
+          "humanoid_role": "leftUpperLeg",
+          "rest_transform": {
+            "translation": [
+              0.1,
+              -0.04,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "leftLowerLeg",
+          "parent": "leftUpperLeg",
+          "humanoid_role": "leftLowerLeg",
+          "rest_transform": {
+            "translation": [
+              0,
+              -0.43,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "leftFoot",
+          "parent": "leftLowerLeg",
+          "humanoid_role": "leftFoot",
+          "rest_transform": {
+            "translation": [
+              0,
+              -0.43,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "rightUpperLeg",
+          "parent": "hips",
+          "humanoid_role": "rightUpperLeg",
+          "rest_transform": {
+            "translation": [
+              -0.1,
+              -0.04,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "rightLowerLeg",
+          "parent": "rightUpperLeg",
+          "humanoid_role": "rightLowerLeg",
+          "rest_transform": {
+            "translation": [
+              0,
+              -0.43,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        {
+          "name": "rightFoot",
+          "parent": "rightLowerLeg",
+          "humanoid_role": "rightFoot",
+          "rest_transform": {
+            "translation": [
+              0,
+              -0.43,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      ],
+      "keypoint_sets": [
+        {
+          "id": "procedural-openpose18",
+          "layout": "openpose_18",
+          "keypoints": [
+            {
+              "name": "nose",
+              "index": 0,
+              "bone": "head",
+              "offset": [
+                0,
+                0.25,
+                0.08
+              ]
+            },
+            {
+              "name": "neck",
+              "index": 1,
+              "bone": "spine",
+              "offset": [
+                0,
+                0.35,
+                0
+              ]
+            },
+            {
+              "name": "right_shoulder",
+              "index": 2,
+              "bone": "rightUpperArm",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "right_elbow",
+              "index": 3,
+              "bone": "rightLowerArm",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "right_wrist",
+              "index": 4,
+              "bone": "rightHand",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "left_shoulder",
+              "index": 5,
+              "bone": "leftUpperArm",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "left_elbow",
+              "index": 6,
+              "bone": "leftLowerArm",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "left_wrist",
+              "index": 7,
+              "bone": "leftHand",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "right_hip",
+              "index": 8,
+              "bone": "rightUpperLeg",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "right_knee",
+              "index": 9,
+              "bone": "rightLowerLeg",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "right_ankle",
+              "index": 10,
+              "bone": "rightFoot",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "left_hip",
+              "index": 11,
+              "bone": "leftUpperLeg",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "left_knee",
+              "index": 12,
+              "bone": "leftLowerLeg",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "left_ankle",
+              "index": 13,
+              "bone": "leftFoot",
+              "offset": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "name": "right_eye",
+              "index": 14,
+              "bone": "head",
+              "offset": [
+                -0.04,
+                0.22,
+                0.07
+              ]
+            },
+            {
+              "name": "left_eye",
+              "index": 15,
+              "bone": "head",
+              "offset": [
+                0.04,
+                0.22,
+                0.07
+              ]
+            },
+            {
+              "name": "right_ear",
+              "index": 16,
+              "bone": "head",
+              "offset": [
+                -0.09,
+                0.2,
+                0
+              ]
+            },
+            {
+              "name": "left_ear",
+              "index": 17,
+              "bone": "head",
+              "offset": [
+                0.09,
+                0.2,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bone_mappings": [],
+  "entities": {
+    "actors": [
+      {
+        "id": "actor-01",
+        "name": "CC0 procedural humanoid",
+        "instance_id": 1,
+        "asset_ref": "cc0-procedural-humanoid-glb",
+        "skeleton_ref": "cc0-procedural-humanoid-skeleton",
+        "transform": {
+          "translation": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "pose": {
+          "bones": {}
+        },
+        "visible": true
+      }
+    ],
+    "props": []
+  },
+  "cameras": [
+    {
+      "id": "camera-main",
+      "name": "Main validation camera",
+      "instance_id": 1001,
+      "transform": {
+        "translation": [
+          0,
+          1.2,
+          4
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "projection": {
+        "type": "perspective",
+        "fov_y_degrees": 35,
+        "near": 0.05,
+        "far": 100
+      },
+      "look_at": {
+        "target": [
+          0,
+          1,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ]
+      }
+    }
+  ],
+  "active_camera": "camera-main",
+  "lights": [
+    {
+      "id": "key-light",
+      "type": "directional",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "intensity": 1,
+      "enabled": true,
+      "cast_shadow": false
+    }
+  ],
+  "environment": {
+    "ambient_color": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "ambient_intensity": 1
+  },
+  "render_passes": [
+    {
+      "id": "rgb-main",
+      "type": "rgb_preview",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {
+        "width": 256,
+        "height": 256
+      },
+      "output": {
+        "format": "png",
+        "color_space": "srgb",
+        "bit_depth": 8
+      }
+    },
+    {
+      "id": "depth-main",
+      "type": "depth",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {
+        "width": 256,
+        "height": 256
+      },
+      "output": {
+        "format": "png",
+        "color_space": "none",
+        "bit_depth": 16
+      }
+    },
+    {
+      "id": "normals-camera-main",
+      "type": "normals_camera",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {
+        "width": 256,
+        "height": 256
+      },
+      "output": {
+        "format": "png",
+        "color_space": "none",
+        "bit_depth": 8
+      }
+    },
+    {
+      "id": "normals-world-main",
+      "type": "normals_world",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {
+        "width": 256,
+        "height": 256
+      },
+      "output": {
+        "format": "png",
+        "color_space": "none",
+        "bit_depth": 8
+      }
+    },
+    {
+      "id": "masks-main",
+      "type": "instance_mask",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {
+        "width": 256,
+        "height": 256
+      },
+      "output": {
+        "format": "png",
+        "color_space": "none",
+        "bit_depth": 8
+      }
+    },
+    {
+      "id": "keypoints-main",
+      "type": "openpose_keypoints",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {
+        "width": 256,
+        "height": 256
+      },
+      "output": {
+        "format": "json",
+        "color_space": "none"
+      }
+    }
+  ],
+  "provenance": {
+    "generator": {
+      "name": "poser-tools-create-vertical-slice-fixture",
+      "version": "0.1.0"
+    },
+    "notes": "Project-authored CC0 procedural validation asset."
+  }
+}
