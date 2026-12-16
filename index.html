@@ -538,7 +538,7 @@ function applySceneMetadata(data){
       document.getElementById('sl-az').value = az;
       document.getElementById('sl-el').value = el;
       document.getElementById('sl-dist').value = dist;
-      setCamDirect();
+      positionCamera(az, el, dist);
     }
   }
   const sceneMeta = data.scene || {};
@@ -855,17 +855,23 @@ function setCam(name){
   syncCameraSliders();
   scheduleSave();
 }
-function setCamDirect(){
-  const az = THREE.MathUtils.degToRad(parseFloat(document.getElementById('sl-az').value));
-  const el = THREE.MathUtils.degToRad(parseFloat(document.getElementById('sl-el').value));
-  const d  = parseFloat(document.getElementById('sl-dist').value);
+function positionCamera(azDeg, elDeg, dist){
+  const az = THREE.MathUtils.degToRad(azDeg);
+  const el = THREE.MathUtils.degToRad(elDeg);
   controls.target.set(0, 0.1, 0);
   camera.position.set(
-    controls.target.x + d*Math.cos(el)*Math.sin(az),
-    controls.target.y + d*Math.sin(el),
-    controls.target.z + d*Math.cos(el)*Math.cos(az)
+    controls.target.x + dist*Math.cos(el)*Math.sin(az),
+    controls.target.y + dist*Math.sin(el),
+    controls.target.z + dist*Math.cos(el)*Math.cos(az)
   );
   controls.update();
+}
+function setCamDirect(){
+  positionCamera(
+    parseFloat(document.getElementById('sl-az').value),
+    parseFloat(document.getElementById('sl-el').value),
+    parseFloat(document.getElementById('sl-dist').value)
+  );
   scheduleSave();
 }
 function cameraState(){
