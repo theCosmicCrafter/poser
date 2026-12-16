@@ -500,6 +500,7 @@ function importJsonText(text){
   }
   activeBlock = blocks[0] || null;
   select(puppets[0] || null); syncAll();
+  applySceneMetadata(data);
 }
 document.getElementById('btn-export-json').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(exportJson(), null, 2)], { type: 'application/json' });
@@ -516,15 +517,51 @@ document.getElementById('input-import').addEventListener('change', (e) => {
   e.target.value = '';
 });
 
+function exportSettings(){
+  const ratio = parseFloat(document.getElementById('sel-ratio').value);
+  const mp = parseFloat(document.getElementById('sl-mp').value || 4);
+  const width = Math.round(Math.sqrt(mp * 1e6 * ratio) / 2) * 2;
+  const height = Math.round(width / ratio / 2) * 2;
+  return { ratio, mp, width, height };
+}
+function applySceneMetadata(data){
+  if (!data || Array.isArray(data)) return;
+  if (data.camera){
+    document.getElementById('sl-az').value = data.camera.az;
+    document.getElementById('sl-el').value = data.camera.el;
+    document.getElementById('sl-dist').value = data.camera.dist;
+    setCamDirect();
+  }
+  const sceneMeta = data.scene || {};
+  const bg = sceneMeta.background ?? data.bg;
+  if (bg){ document.getElementById('sel-bg').value = bg; setBg(bg); }
+  const gridVisible = sceneMeta.grid ?? data.grid;
+  if (typeof gridVisible === 'boolean') grid.visible = gridVisible;
+  const spin = sceneMeta.spin ?? data.autoRotate;
+  if (typeof spin === 'boolean') controls.autoRotate = spin;
+  if (data.export){
+    if (data.export.ratio !== undefined) document.getElementById('sel-ratio').value = data.export.ratio;
+    if (data.export.mp !== undefined) document.getElementById('sl-mp').value = data.export.mp;
+  }
+  updateSceneButtons();
+}
 function exportJson(){
   return {
+    schema_version: 1,
     puppets: puppets.map(p => ({
       id: p.id, orientation: p.orientation, rotY: +p.rotY.toFixed(3), height: +p.height.toFixed(2), lift: +p.lift.toFixed(2), pos: [+p.pos.x.toFixed(3), +p.pos.y.toFixed(3)],
       pose: Object.fromEntries(Object.entries(p.pose).map(([k, v]) => [k, v.map(x => +x.toFixed(3))]))
     })),
     blocks: blocks.map(b => ({
       id: b.id, color: b.color, w: +b.w.toFixed(2), h: +b.h.toFixed(2), d: +b.d.toFixed(2), label: b.label || '', pos: [+b.pos.x.toFixed(2), +b.pos.y.toFixed(2)], rotY: +b.rotY.toFixed(3), lift: +b.lift.toFixed(2)
-    }))
+    })),
+    camera: {
+      az: parseFloat(document.getElementById('sl-az').value),
+      el: parseFloat(document.getElementById('sl-el').value),
+      dist: parseFloat(document.getElementById('sl-dist').value)
+    },
+    scene: { background: state.bg, grid: grid.visible, spin: controls.autoRotate },
+    export: exportSettings()
   };
 }
 
@@ -855,10 +892,9 @@ for (const id of ['sl-az','sl-el','sl-dist']){
 controls.addEventListener('change', syncCameraSliders);
 document.getElementById('sel-bg').addEventListener('change', (e) => setBg(e.target.value));
 document.getElementById('btn-export').addEventListener('click', () => {
-  const r = parseFloat(document.getElementById('sel-ratio').value);
-  const mp = parseFloat(document.getElementById('sl-mp').value || 4);
-  const w = Math.round(Math.sqrt(mp * 1e6 * r) / 2) * 2;
-  const h = Math.round(w / r / 2) * 2;
+  const settings = exportSettings();
+  const w = settings.width;
+  const h = settings.height;
   for (const p of puppets){ p.ring && (p.ring.visible = false); p.marker && (p.marker.visible = false); }
   for (const b of blocks){ if (b.ring) b.ring.visible = false; if (b.grip) b.grip.visible = false; }
   for (const p of puppets) for (const hd of p.handles){
