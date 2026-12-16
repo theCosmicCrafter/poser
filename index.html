@@ -131,9 +131,9 @@
   </div>
   <div class="section">
     <h2>Camera</h2>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:3px"><label>Azimuth</label><input type="range" id="sl-az" min="-180" max="180" value="32" style="flex:1"></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Elevation</label><input type="range" id="sl-el" min="5" max="85" value="22" style="flex:1"></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Distance</label><input type="range" id="sl-dist" min="1.5" max="12" step="0.1" value="4.3" style="flex:1"></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:3px"><label>Azimuth</label><input type="range" id="sl-az" min="-180" max="180" step="any" value="32" style="flex:1"></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Elevation</label><input type="range" id="sl-el" min="5" max="85" step="any" value="22" style="flex:1"></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Distance</label><input type="range" id="sl-dist" min="1.5" max="12" step="any" value="4.3" style="flex:1"></div>
   </div>
   <div class="section">
     <h2>Scene</h2>
@@ -569,11 +569,7 @@ function exportJson(){
     blocks: blocks.map(b => ({
       id: b.id, color: b.color, w: +b.w.toFixed(2), h: +b.h.toFixed(2), d: +b.d.toFixed(2), label: b.label || '', pos: [+b.pos.x.toFixed(2), +b.pos.y.toFixed(2)], rotY: +b.rotY.toFixed(3), lift: +b.lift.toFixed(2)
     })),
-    camera: {
-      az: parseFloat(document.getElementById('sl-az').value),
-      el: parseFloat(document.getElementById('sl-el').value),
-      dist: parseFloat(document.getElementById('sl-dist').value)
-    },
+    camera: cameraState(),
     scene: { background: state.bg, grid: grid.visible, spin: controls.autoRotate },
     export: exportSettings()
   };
@@ -863,19 +859,31 @@ function setCamDirect(){
   const az = THREE.MathUtils.degToRad(parseFloat(document.getElementById('sl-az').value));
   const el = THREE.MathUtils.degToRad(parseFloat(document.getElementById('sl-el').value));
   const d  = parseFloat(document.getElementById('sl-dist').value);
-  camera.position.set(d*Math.cos(el)*Math.sin(az), d*Math.sin(el), d*Math.cos(el)*Math.cos(az));
   controls.target.set(0, 0.1, 0);
+  camera.position.set(
+    controls.target.x + d*Math.cos(el)*Math.sin(az),
+    controls.target.y + d*Math.sin(el),
+    controls.target.z + d*Math.cos(el)*Math.cos(az)
+  );
   controls.update();
   scheduleSave();
 }
-function syncCameraSliders(){
+function cameraState(){
   const v = camera.position.clone().sub(controls.target);
   const d = v.length();
   const az = Math.atan2(v.x, v.z);
   const el = Math.asin(v.y / d);
-  document.getElementById('sl-az').value = Math.round(THREE.MathUtils.radToDeg(az));
-  document.getElementById('sl-el').value = Math.round(THREE.MathUtils.radToDeg(el));
-  document.getElementById('sl-dist').value = d.toFixed(1);
+  return {
+    az: +THREE.MathUtils.radToDeg(az).toFixed(2),
+    el: +THREE.MathUtils.radToDeg(el).toFixed(2),
+    dist: +d.toFixed(2)
+  };
+}
+function syncCameraSliders(){
+  const cam = cameraState();
+  document.getElementById('sl-az').value = cam.az.toFixed(2);
+  document.getElementById('sl-el').value = cam.el.toFixed(2);
+  document.getElementById('sl-dist').value = cam.dist.toFixed(2);
 }
 
 function updateSceneButtons(){
@@ -915,12 +923,18 @@ document.getElementById('btn-export').addEventListener('click', () => {
     hd.visible = hd.userData.joint !== 'hip';
     hd.material.color.set(0x6b7480);
   }
-  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-  const a = document.createElement('a');
-  a.href = renderer.domElement.toDataURL('image/png'); a.download = `poser-scene-${w}x${h}px.png`; a.click();
-  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  refreshRings();
+  const previousPixelRatio = renderer.getPixelRatio();
+  try {
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    const a = document.createElement('a');
+    a.href = renderer.domElement.toDataURL('image/png'); a.download = `poser-scene-${w}x${h}px.png`; a.click();
+  } finally {
+    renderer.setPixelRatio(previousPixelRatio);
+    renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    refreshRings();
+  }
 });
 
 function syncHumanSliders(){
@@ -985,13 +999,10 @@ const STORAGE_KEY = 'poser-scene-v1';
 let saveTimer = null;
 function saveScene(){
   try {
-    const az = parseFloat(document.getElementById('sl-az').value);
-    const el = parseFloat(document.getElementById('sl-el').value);
-    const dist = parseFloat(document.getElementById('sl-dist').value);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       puppets: exportJson().puppets,
       blocks: exportJson().blocks,
-      camera: { az, el, dist },
+      camera: cameraState(),
       autoRotate: controls.autoRotate,
       grid: grid.visible,
       bg: state.bg,
