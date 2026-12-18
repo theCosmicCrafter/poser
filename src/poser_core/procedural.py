@@ -82,7 +82,12 @@ def write_glb(path,mesh):
     ibm=add(ib,5126,'MAT4')
     # count for MAT4 accessor is matrix count, not element rows; fix after helper.
     accessors[ibm]['count']=len(mesh.inverse_bind)
-    gltf={'asset':{'version':'2.0','generator':'poser-procedural-cc0'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[{'mesh':0,'skin':0}], 'skins':[{'joints':list(range(len(mesh.inverse_bind))),'inverseBindMatrices':ibm}], 'meshes':[{'primitives':[{'attributes':{'POSITION':pos,'NORMAL':nor,'JOINTS_0':joints,'WEIGHTS_0':weights},'indices':inds,'material':0}]}], 'materials':[{'pbrMetallicRoughness':{'baseColorFactor':[float(x) for x in mesh.base_color]+[1.0],'metallicFactor':0,'roughnessFactor':1}}], 'buffers':[{'byteLength':offset}], 'bufferViews':views, 'accessors':accessors}
+    nodes=[{'name':'sa3d_skinned_mesh','mesh':0,'skin':0}]
+    for name,parent,role,t in BONES: nodes.append({'name':name,'translation':list(t)})
+    for i,(name,parent,role,t) in enumerate(BONES):
+        if parent:
+            pi=1+[b[0] for b in BONES].index(parent); nodes[pi].setdefault('children',[]).append(i+1)
+    gltf={'asset':{'version':'2.0','generator':'poser-procedural-cc0'},'scene':0,'scenes':[{'nodes':[0,1]}],'nodes':nodes, 'skins':[{'joints':list(range(1,len(mesh.inverse_bind)+1)),'inverseBindMatrices':ibm}], 'meshes':[{'primitives':[{'attributes':{'POSITION':pos,'NORMAL':nor,'JOINTS_0':joints,'WEIGHTS_0':weights},'indices':inds,'material':0}]}], 'materials':[{'pbrMetallicRoughness':{'baseColorFactor':[float(x) for x in mesh.base_color]+[1.0],'metallicFactor':0,'roughnessFactor':1}}], 'buffers':[{'byteLength':offset}], 'bufferViews':views, 'accessors':accessors}
     binbuf=b''.join(chunks); js=json.dumps(gltf,separators=(',',':')).encode(); js+=b' '*(4-len(js)%4 if len(js)%4 else 0)
     total=12+8+len(js)+8+len(binbuf)
     with open(path,'wb') as f:

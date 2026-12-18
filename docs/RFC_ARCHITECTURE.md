@@ -618,6 +618,7 @@ Normals are evaluated in canonical world space for lighting. Linear-to-sRGB conv
 - Background comes from `environment.background_color`.
 - CPU reference RGB uses fixed 2x2 supersampling with a box filter, exposure 1.0, and no additional tone-mapping curve.
 - Renderer implementation/version and anti-aliasing policy must be recorded in metadata.
+- To prevent hostile or accidental memory exhaustion, the CPU reference executor rejects images above `SA3D_MAX_RENDER_PIXELS` (default 4,194,304 pixels, approximately 2048x2048). This is an execution resource cap, not a schema validity constraint; operators may raise it explicitly for trusted local workloads.
 - Output alpha is opaque for the MVP.
 
 ### 9.2 Depth

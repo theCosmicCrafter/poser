@@ -22,6 +22,8 @@ This repository now also contains the clean-room SA3D canonical scene core:
 - `src/poser_core/` — local-first Python/NumPy validation, coordinate conversion, FK/IK, GLB loading, keypoint projection, and deterministic CPU conditioning renderer.
 - `comfyui_nodes/` — ComfyUI V3 adapter nodes (`SA3DSceneLoad`, `SA3DSceneEditor`, `SA3DRenderPasses`, `SA3DSceneExport`).
 - `web/sa3d_scene_editor/` — lightweight Three.js authoring preview with orbit camera controls, FK commits, MVP two-bone IK, and canonical scene hash display.
+- `src/poser_core/pose_library.py` / `pose_import.py` — versioned pose-library JSON round trips and weak monocular OpenPose-to-IK ingestion.
+- `src/poser_core/bridge.py` + `bridges/blender/` — core-safe out-of-process Blender file bridge contract and isolated Blender-hosted adapter; no `bpy` or GPL runtime import enters the core package.
 - `assets/test/cc0-procedural-humanoid.glb` — project-authored CC0 procedural rigged humanoid used for deterministic tests.
 
 Run the core verification suite:
