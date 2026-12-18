@@ -13,6 +13,28 @@ and the Three.js CDN.
 
 Try it: https://domg73.github.io/poser
 
+
+## SA3D / ComfyUI vertical slice (GATE 3)
+
+This repository now also contains the clean-room SA3D canonical scene core:
+
+- `schemas/scene.schema.json` — versioned quaternion-only canonical scene contract.
+- `src/poser_core/` — local-first Python/NumPy validation, coordinate conversion, FK/IK, GLB loading, keypoint projection, and deterministic CPU conditioning renderer.
+- `comfyui_nodes/` — ComfyUI V3 adapter nodes (`SA3DSceneLoad`, `SA3DSceneEditor`, `SA3DRenderPasses`, `SA3DSceneExport`).
+- `web/sa3d_scene_editor/` — lightweight Three.js authoring preview with orbit camera controls, FK commits, MVP two-bone IK, and canonical scene hash display.
+- `assets/test/cc0-procedural-humanoid.glb` — project-authored CC0 procedural rigged humanoid used for deterministic tests.
+
+Run the core verification suite:
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -e '.[test]'   # Windows
+# or: .venv/bin/python -m pip install -e '.[test]'  # Linux/macOS
+.venv/Scripts/python -m pytest -q
+```
+
+The core package intentionally does not depend on Torch, CUDA, bpy, OpenCV, PyOpenGL, or GPL libraries. ComfyUI supplies Torch at runtime only for tensor materialization.
+
 ## What it is
 
 - 3D preview of stylized figures on a grid
