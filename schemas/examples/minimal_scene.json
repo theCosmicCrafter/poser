@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "id": "example-minimal-scene",
+  "name": "Minimal GATE 2 validation scene",
+  "coordinate_system": {
+    "handedness": "right",
+    "up_axis": "+Y",
+    "forward_axis": "+Z",
+    "unit": "meter",
+    "quaternion_order": "xyzw",
+    "matrix_layout": "column_major"
+  },
+  "assets": [
+    {
+      "id": "cc0-humanoid-glb",
+      "uri": "assets/test/cc0-humanoid.glb",
+      "kind": "glb",
+      "media_type": "model/gltf-binary",
+      "license": {
+        "spdx": "CC0-1.0",
+        "redistribution": "bundled-permitted",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": {
+        "name": "Project-authored CC0 test humanoid",
+        "revision": "unbundled-example"
+      }
+    }
+  ],
+  "skeletons": [
+    {
+      "id": "example-humanoid-skeleton",
+      "name": "Example three-bone humanoid subset",
+      "asset_ref": "cc0-humanoid-glb",
+      "bones": [
+        {
+          "name": "hips",
+          "parent": null,
+          "humanoid_role": "hips",
+          "rest_transform": {
+            "translation": [0, 1, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1]
+          }
+        },
+        {
+          "name": "spine",
+          "parent": "hips",
+          "humanoid_role": "spine",
+          "rest_transform": {
+            "translation": [0, 0.15, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1]
+          }
+        },
+        {
+          "name": "head",
+          "parent": "spine",
+          "humanoid_role": "head",
+          "rest_transform": {
+            "translation": [0, 0.55, 0],
+            "rotation": [0, 0, 0, 1],
+            "scale": [1, 1, 1]
+          }
+        }
+      ],
+      "keypoint_sets": [
+        {
+          "id": "example-openpose18",
+          "layout": "openpose_18",
+          "keypoints": [
+            {
+              "name": "nose",
+              "index": 0,
+              "bone": "head",
+              "offset": [0, 0.08, 0.1]
+            },
+            {
+              "name": "neck",
+              "index": 1,
+              "bone": "spine",
+              "offset": [0, 0.5, 0]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bone_mappings": [
+    {
+      "skeleton_ref": "example-humanoid-skeleton",
+      "convention": "vrm_humanoid",
+      "map": {
+        "hips": "hips",
+        "spine": "spine",
+        "head": "head"
+      }
+    }
+  ],
+  "entities": {
+    "actors": [
+      {
+        "id": "actor-01",
+        "name": "Example actor",
+        "instance_id": 1,
+        "asset_ref": "cc0-humanoid-glb",
+        "skeleton_ref": "example-humanoid-skeleton",
+        "transform": {
+          "translation": [0, 0, 0],
+          "rotation": [0, 0, 0, 1],
+          "scale": [1, 1, 1]
+        },
+        "pose": {
+          "bones": {
+            "spine": {
+              "rotation": [0.130526, 0, 0, 0.991445]
+            },
+            "head": {
+              "rotation": [-0.130526, 0, 0, 0.991445]
+            }
+          }
+        },
+        "visible": true
+      }
+    ],
+    "props": []
+  },
+  "cameras": [
+    {
+      "id": "camera-main",
+      "name": "Main validation camera",
+      "instance_id": 1001,
+      "transform": {
+        "translation": [0, 1.3, 4],
+        "rotation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "projection": {
+        "type": "perspective",
+        "fov_y_degrees": 35,
+        "near": 0.05,
+        "far": 100
+      },
+      "look_at": {
+        "target": [0, 1, 0],
+        "up": [0, 1, 0]
+      }
+    }
+  ],
+  "active_camera": "camera-main",
+  "lights": [
+    {
+      "id": "key-light",
+      "type": "directional",
+      "transform": {
+        "translation": [2, 4, 3],
+        "rotation": [0, 0, 0, 1],
+        "scale": [1, 1, 1]
+      },
+      "color": [1, 1, 1],
+      "intensity": 1,
+      "enabled": true,
+      "cast_shadow": false
+    }
+  ],
+  "environment": {
+    "background_color": [0.02, 0.02, 0.025],
+    "ambient_color": [1, 1, 1],
+    "ambient_intensity": 0.15
+  },
+  "render_passes": [
+    {
+      "id": "rgb-main",
+      "type": "rgb_preview",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "png", "bit_depth": 8, "color_space": "srgb"}
+    },
+    {
+      "id": "depth-main",
+      "type": "depth",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "png", "bit_depth": 16, "color_space": "none"},
+      "parameters": {
+        "encoding": "one_minus_linear_near_far",
+        "near_far_clamp": true
+      }
+    },
+    {
+      "id": "normals-camera-main",
+      "type": "normals_camera",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "png", "bit_depth": 8, "color_space": "none"},
+      "parameters": {
+        "encoding": "n_times_0_5_plus_0_5",
+        "positive_z": "toward_camera"
+      }
+    },
+    {
+      "id": "normals-world-main",
+      "type": "normals_world",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "png", "bit_depth": 8, "color_space": "none"},
+      "parameters": {
+        "encoding": "n_times_0_5_plus_0_5",
+        "axes": "canonical_world_xyz"
+      }
+    },
+    {
+      "id": "openpose-main",
+      "type": "openpose_keypoints",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "json", "color_space": "none"},
+      "parameters": {
+        "layout": "openpose_18",
+        "coordinate_space": "pixel",
+        "origin": "top_left"
+      }
+    },
+    {
+      "id": "instance-mask-main",
+      "type": "instance_mask",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "png", "bit_depth": 16, "color_space": "none"},
+      "parameters": {
+        "encoding": "integer_id",
+        "background_id": 0
+      }
+    },
+    {
+      "id": "camera-metadata-main",
+      "type": "camera_metadata",
+      "camera_ref": "camera-main",
+      "enabled": true,
+      "resolution": {"width": 512, "height": 512},
+      "output": {"format": "json", "color_space": "none"}
+    }
+  ],
+  "provenance": {
+    "generator": {
+      "name": "poser-gate2-contract-example",
+      "version": "1.0.0"
+    },
+    "notes": "Structural validation example only; referenced mesh is not bundled by this example."
+  }
+}

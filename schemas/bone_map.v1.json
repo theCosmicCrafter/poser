@@ -1,0 +1,408 @@
+{
+  "version": 1,
+  "canonical_convention": "vrm_humanoid",
+  "coordinate_contract": "schemas/scene.schema.json version 1; canonical right-handed Y-up metres",
+  "normalization": {
+    "mixamo_prefixes": [
+      "mixamorig:",
+      "mixamorig"
+    ],
+    "ue5_auxiliary_bone_pattern_syntax": "glob; '*' matches zero or more characters",
+    "ue5_auxiliary_bone_patterns": [
+      "root",
+      "neck_02",
+      "spine_02",
+      "spine_04",
+      "*_metacarpal_*",
+      "*_twist_*",
+      "ik_*"
+    ]
+  },
+  "mappings": [
+    {
+      "vrm_humanoid": "hips",
+      "mixamo_normalized": "mixamorig:Hips",
+      "ue5_mannequin": "pelvis",
+      "required_in_vrm": true,
+      "notes": "Root motion usually lives here; UE `root` remains auxiliary."
+    },
+    {
+      "vrm_humanoid": "spine",
+      "mixamo_normalized": "mixamorig:Spine",
+      "ue5_mannequin": "spine_01",
+      "required_in_vrm": true,
+      "notes": "Lower spine."
+    },
+    {
+      "vrm_humanoid": "chest",
+      "mixamo_normalized": "mixamorig:Spine1",
+      "ue5_mannequin": "spine_03",
+      "required_in_vrm": false,
+      "notes": "Middle chest approximation; distribute rotation across intermediate UE spine bones when retargeting."
+    },
+    {
+      "vrm_humanoid": "upperChest",
+      "mixamo_normalized": "mixamorig:Spine2",
+      "ue5_mannequin": "spine_05",
+      "required_in_vrm": false,
+      "notes": "Top chest/clavicle parent approximation."
+    },
+    {
+      "vrm_humanoid": "neck",
+      "mixamo_normalized": "mixamorig:Neck",
+      "ue5_mannequin": "neck_01",
+      "required_in_vrm": false,
+      "notes": "UE `neck_02` is auxiliary."
+    },
+    {
+      "vrm_humanoid": "head",
+      "mixamo_normalized": "mixamorig:Head",
+      "ue5_mannequin": "head",
+      "required_in_vrm": true,
+      "notes": "Required head role."
+    },
+    {
+      "vrm_humanoid": "leftEye",
+      "mixamo_normalized": null,
+      "ue5_mannequin": null,
+      "required_in_vrm": false,
+      "notes": "Optional; not part of standard Mixamo/UE body skeletons."
+    },
+    {
+      "vrm_humanoid": "rightEye",
+      "mixamo_normalized": null,
+      "ue5_mannequin": null,
+      "required_in_vrm": false,
+      "notes": "Optional."
+    },
+    {
+      "vrm_humanoid": "jaw",
+      "mixamo_normalized": null,
+      "ue5_mannequin": null,
+      "required_in_vrm": false,
+      "notes": "Optional."
+    },
+    {
+      "vrm_humanoid": "leftShoulder",
+      "mixamo_normalized": "mixamorig:LeftShoulder",
+      "ue5_mannequin": "clavicle_l",
+      "required_in_vrm": false,
+      "notes": "Optional clavicle/shoulder role."
+    },
+    {
+      "vrm_humanoid": "leftUpperArm",
+      "mixamo_normalized": "mixamorig:LeftArm",
+      "ue5_mannequin": "upperarm_l",
+      "required_in_vrm": true,
+      "notes": "Required arm role."
+    },
+    {
+      "vrm_humanoid": "leftLowerArm",
+      "mixamo_normalized": "mixamorig:LeftForeArm",
+      "ue5_mannequin": "lowerarm_l",
+      "required_in_vrm": true,
+      "notes": "Required arm role."
+    },
+    {
+      "vrm_humanoid": "leftHand",
+      "mixamo_normalized": "mixamorig:LeftHand",
+      "ue5_mannequin": "hand_l",
+      "required_in_vrm": true,
+      "notes": "Required arm role."
+    },
+    {
+      "vrm_humanoid": "rightShoulder",
+      "mixamo_normalized": "mixamorig:RightShoulder",
+      "ue5_mannequin": "clavicle_r",
+      "required_in_vrm": false,
+      "notes": "Optional."
+    },
+    {
+      "vrm_humanoid": "rightUpperArm",
+      "mixamo_normalized": "mixamorig:RightArm",
+      "ue5_mannequin": "upperarm_r",
+      "required_in_vrm": true,
+      "notes": "Required."
+    },
+    {
+      "vrm_humanoid": "rightLowerArm",
+      "mixamo_normalized": "mixamorig:RightForeArm",
+      "ue5_mannequin": "lowerarm_r",
+      "required_in_vrm": true,
+      "notes": "Required."
+    },
+    {
+      "vrm_humanoid": "rightHand",
+      "mixamo_normalized": "mixamorig:RightHand",
+      "ue5_mannequin": "hand_r",
+      "required_in_vrm": true,
+      "notes": "Required."
+    },
+    {
+      "vrm_humanoid": "leftUpperLeg",
+      "mixamo_normalized": "mixamorig:LeftUpLeg",
+      "ue5_mannequin": "thigh_l",
+      "required_in_vrm": true,
+      "notes": "Required leg role."
+    },
+    {
+      "vrm_humanoid": "leftLowerLeg",
+      "mixamo_normalized": "mixamorig:LeftLeg",
+      "ue5_mannequin": "calf_l",
+      "required_in_vrm": true,
+      "notes": "Required leg role."
+    },
+    {
+      "vrm_humanoid": "leftFoot",
+      "mixamo_normalized": "mixamorig:LeftFoot",
+      "ue5_mannequin": "foot_l",
+      "required_in_vrm": true,
+      "notes": "Required leg role."
+    },
+    {
+      "vrm_humanoid": "leftToes",
+      "mixamo_normalized": "mixamorig:LeftToeBase",
+      "ue5_mannequin": "ball_l",
+      "required_in_vrm": false,
+      "notes": "Optional toe role."
+    },
+    {
+      "vrm_humanoid": "rightUpperLeg",
+      "mixamo_normalized": "mixamorig:RightUpLeg",
+      "ue5_mannequin": "thigh_r",
+      "required_in_vrm": true,
+      "notes": "Required."
+    },
+    {
+      "vrm_humanoid": "rightLowerLeg",
+      "mixamo_normalized": "mixamorig:RightLeg",
+      "ue5_mannequin": "calf_r",
+      "required_in_vrm": true,
+      "notes": "Required."
+    },
+    {
+      "vrm_humanoid": "rightFoot",
+      "mixamo_normalized": "mixamorig:RightFoot",
+      "ue5_mannequin": "foot_r",
+      "required_in_vrm": true,
+      "notes": "Required."
+    },
+    {
+      "vrm_humanoid": "rightToes",
+      "mixamo_normalized": "mixamorig:RightToeBase",
+      "ue5_mannequin": "ball_r",
+      "required_in_vrm": false,
+      "notes": "Optional."
+    },
+    {
+      "vrm_humanoid": "leftThumbMetacarpal",
+      "mixamo_normalized": "mixamorig:LeftHandThumb1",
+      "ue5_mannequin": "thumb_01_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftThumbProximal",
+      "mixamo_normalized": "mixamorig:LeftHandThumb2",
+      "ue5_mannequin": "thumb_02_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftThumbDistal",
+      "mixamo_normalized": "mixamorig:LeftHandThumb3",
+      "ue5_mannequin": "thumb_03_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftIndexProximal",
+      "mixamo_normalized": "mixamorig:LeftHandIndex1",
+      "ue5_mannequin": "index_01_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftIndexIntermediate",
+      "mixamo_normalized": "mixamorig:LeftHandIndex2",
+      "ue5_mannequin": "index_02_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftIndexDistal",
+      "mixamo_normalized": "mixamorig:LeftHandIndex3",
+      "ue5_mannequin": "index_03_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftMiddleProximal",
+      "mixamo_normalized": "mixamorig:LeftHandMiddle1",
+      "ue5_mannequin": "middle_01_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftMiddleIntermediate",
+      "mixamo_normalized": "mixamorig:LeftHandMiddle2",
+      "ue5_mannequin": "middle_02_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftMiddleDistal",
+      "mixamo_normalized": "mixamorig:LeftHandMiddle3",
+      "ue5_mannequin": "middle_03_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftRingProximal",
+      "mixamo_normalized": "mixamorig:LeftHandRing1",
+      "ue5_mannequin": "ring_01_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftRingIntermediate",
+      "mixamo_normalized": "mixamorig:LeftHandRing2",
+      "ue5_mannequin": "ring_02_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftRingDistal",
+      "mixamo_normalized": "mixamorig:LeftHandRing3",
+      "ue5_mannequin": "ring_03_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftLittleProximal",
+      "mixamo_normalized": "mixamorig:LeftHandPinky1",
+      "ue5_mannequin": "pinky_01_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftLittleIntermediate",
+      "mixamo_normalized": "mixamorig:LeftHandPinky2",
+      "ue5_mannequin": "pinky_02_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "leftLittleDistal",
+      "mixamo_normalized": "mixamorig:LeftHandPinky3",
+      "ue5_mannequin": "pinky_03_l",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightThumbMetacarpal",
+      "mixamo_normalized": "mixamorig:RightHandThumb1",
+      "ue5_mannequin": "thumb_01_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightThumbProximal",
+      "mixamo_normalized": "mixamorig:RightHandThumb2",
+      "ue5_mannequin": "thumb_02_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightThumbDistal",
+      "mixamo_normalized": "mixamorig:RightHandThumb3",
+      "ue5_mannequin": "thumb_03_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightIndexProximal",
+      "mixamo_normalized": "mixamorig:RightHandIndex1",
+      "ue5_mannequin": "index_01_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightIndexIntermediate",
+      "mixamo_normalized": "mixamorig:RightHandIndex2",
+      "ue5_mannequin": "index_02_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightIndexDistal",
+      "mixamo_normalized": "mixamorig:RightHandIndex3",
+      "ue5_mannequin": "index_03_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightMiddleProximal",
+      "mixamo_normalized": "mixamorig:RightHandMiddle1",
+      "ue5_mannequin": "middle_01_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightMiddleIntermediate",
+      "mixamo_normalized": "mixamorig:RightHandMiddle2",
+      "ue5_mannequin": "middle_02_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightMiddleDistal",
+      "mixamo_normalized": "mixamorig:RightHandMiddle3",
+      "ue5_mannequin": "middle_03_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightRingProximal",
+      "mixamo_normalized": "mixamorig:RightHandRing1",
+      "ue5_mannequin": "ring_01_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightRingIntermediate",
+      "mixamo_normalized": "mixamorig:RightHandRing2",
+      "ue5_mannequin": "ring_02_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightRingDistal",
+      "mixamo_normalized": "mixamorig:RightHandRing3",
+      "ue5_mannequin": "ring_03_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightLittleProximal",
+      "mixamo_normalized": "mixamorig:RightHandPinky1",
+      "ue5_mannequin": "pinky_01_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightLittleIntermediate",
+      "mixamo_normalized": "mixamorig:RightHandPinky2",
+      "ue5_mannequin": "pinky_02_r",
+      "required_in_vrm": false,
+      "notes": ""
+    },
+    {
+      "vrm_humanoid": "rightLittleDistal",
+      "mixamo_normalized": "mixamorig:RightHandPinky3",
+      "ue5_mannequin": "pinky_03_r",
+      "required_in_vrm": false,
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,820 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:thecosmiccrafter:poser:scene:1",
+  "title": "Canonical Scene Manifest",
+  "description": "Versioned canonical scene manifest for the ComfyUI 3D staging, rigging, and scene-assembly suite. Canonical scene space is right-handed, Y-up, metres, with actor front conventionally facing +Z. Quaternions are always stored as [x, y, z, w]. JSON Schema performs structural validation; semantic validation additionally checks quaternion norms, unique identifiers, reference integrity, matrix orthonormality, and skeleton/bone consistency.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "coordinate_system",
+    "entities",
+    "cameras",
+    "lights",
+    "render_passes",
+    "provenance"
+  ],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Canonical scene manifest major version. Version 1 is the frozen GATE 2 contract."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable scene identifier. Must be unique within a project or pose library."
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable scene name."
+    },
+    "coordinate_system": {
+      "$ref": "#/$defs/coordinate_system"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      },
+      "default": []
+    },
+    "skeletons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skeleton"
+      },
+      "default": []
+    },
+    "bone_mappings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/bone_mapping"
+      },
+      "default": []
+    },
+    "entities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actors", "props"],
+      "properties": {
+        "actors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/actor"
+          },
+          "default": []
+        },
+        "props": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/prop"
+          },
+          "default": []
+        }
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/camera"
+      }
+    },
+    "active_camera": {
+      "type": "string",
+      "description": "Identifier of the default camera. Must reference cameras[].id."
+    },
+    "lights": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/light"
+      },
+      "default": []
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "render_passes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/render_pass"
+      }
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    }
+  },
+  "$defs": {
+    "coordinate_system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handedness", "up_axis", "forward_axis", "unit", "quaternion_order", "matrix_layout"],
+      "properties": {
+        "handedness": {
+          "const": "right",
+          "description": "Canonical scene space is right-handed."
+        },
+        "up_axis": {
+          "const": "+Y",
+          "description": "Canonical scene up axis."
+        },
+        "forward_axis": {
+          "const": "+Z",
+          "description": "Canonical actor-front forward axis. Cameras separately follow the glTF/Three.js local -Z view convention."
+        },
+        "unit": {
+          "const": "meter",
+          "description": "Canonical linear unit."
+        },
+        "quaternion_order": {
+          "const": "xyzw",
+          "description": "Quaternion array component order."
+        },
+        "matrix_layout": {
+          "const": "column_major",
+          "description": "Matrix arrays are serialized in glTF-style column-major order."
+        }
+      }
+    },
+    "vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "positive_vec3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "quat_xyzw": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      },
+      "description": "Normalized quaternion in [x, y, z, w] order. Semantic validation requires norm 1 within 1e-5."
+    },
+    "mat4_column_major": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": {
+        "type": "number"
+      },
+      "description": "4x4 matrix in column-major order, matching glTF/Three.js serialization."
+    },
+    "color_rgb_linear": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "description": "Linear RGB color channel values in [0, 1]."
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["translation", "rotation", "scale"],
+      "properties": {
+        "translation": {
+          "$ref": "#/$defs/vec3",
+          "description": "Translation in canonical metres."
+        },
+        "rotation": {
+          "$ref": "#/$defs/quat_xyzw",
+          "description": "World or parent-local rotation as a normalized quaternion."
+        },
+        "scale": {
+          "$ref": "#/$defs/positive_vec3"
+        }
+      }
+    },
+    "asset_license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx", "redistribution"],
+      "properties": {
+        "spdx": {
+          "type": "string",
+          "minLength": 1,
+          "description": "SPDX identifier when known, for example CC0-1.0, MIT, Apache-2.0, CC-BY-4.0, or LicenseRef-Proprietary."
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "redistribution": {
+          "type": "string",
+          "enum": ["bundled-permitted", "external-reference", "restricted", "unknown"]
+        },
+        "notice": {
+          "type": "string",
+          "description": "Required attribution or license notice text when applicable."
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "uri", "kind"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable URI, content-addressed URI, or repository-relative asset path."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["gltf", "glb", "vrm", "usd", "usda", "usdz", "image", "pose-library", "other"]
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "license": {
+          "$ref": "#/$defs/asset_license"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string"},
+            "url": {"type": "string", "format": "uri"},
+            "revision": {"type": "string"}
+          }
+        }
+      }
+    },
+    "vrm_humanoid_role": {
+      "type": "string",
+      "enum": [
+        "hips",
+        "spine",
+        "chest",
+        "upperChest",
+        "neck",
+        "head",
+        "leftEye",
+        "rightEye",
+        "jaw",
+        "leftShoulder",
+        "leftUpperArm",
+        "leftLowerArm",
+        "leftHand",
+        "rightShoulder",
+        "rightUpperArm",
+        "rightLowerArm",
+        "rightHand",
+        "leftUpperLeg",
+        "leftLowerLeg",
+        "leftFoot",
+        "leftToes",
+        "rightUpperLeg",
+        "rightLowerLeg",
+        "rightFoot",
+        "rightToes",
+        "leftThumbMetacarpal",
+        "leftThumbProximal",
+        "leftThumbDistal",
+        "leftIndexProximal",
+        "leftIndexIntermediate",
+        "leftIndexDistal",
+        "leftMiddleProximal",
+        "leftMiddleIntermediate",
+        "leftMiddleDistal",
+        "leftRingProximal",
+        "leftRingIntermediate",
+        "leftRingDistal",
+        "leftLittleProximal",
+        "leftLittleIntermediate",
+        "leftLittleDistal",
+        "rightThumbMetacarpal",
+        "rightThumbProximal",
+        "rightThumbDistal",
+        "rightIndexProximal",
+        "rightIndexIntermediate",
+        "rightIndexDistal",
+        "rightMiddleProximal",
+        "rightMiddleIntermediate",
+        "rightMiddleDistal",
+        "rightRingProximal",
+        "rightRingIntermediate",
+        "rightRingDistal",
+        "rightLittleProximal",
+        "rightLittleIntermediate",
+        "rightLittleDistal"
+      ]
+    },
+    "skeleton_bone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "parent", "rest_transform"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": ["string", "null"],
+          "description": "Parent bone name, or null for a root bone."
+        },
+        "humanoid_role": {
+          "$ref": "#/$defs/vrm_humanoid_role"
+        },
+        "rest_transform": {
+          "$ref": "#/$defs/transform",
+          "description": "Parent-local bind/rest transform."
+        },
+        "inverse_bind_matrix": {
+          "$ref": "#/$defs/mat4_column_major"
+        }
+      }
+    },
+    "skeleton": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "bones"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "asset_ref": {
+          "type": "string",
+          "description": "Optional source asset identifier."
+        },
+        "bones": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/skeleton_bone"
+          }
+        },
+        "keypoint_sets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/skeleton_keypoint_set"
+          },
+          "default": []
+        }
+      }
+    },
+    "skeleton_keypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "index", "bone", "offset"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Semantic keypoint name, for example nose, neck, left_shoulder, or right_wrist."
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based keypoint index within the declared layout."
+        },
+        "bone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Skeleton bone used as the spatial anchor."
+        },
+        "offset": {
+          "$ref": "#/$defs/vec3",
+          "description": "Bone-local offset in canonical metres. Use [0, 0, 0] for a joint-center landmark."
+        }
+      }
+    },
+    "skeleton_keypoint_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layout", "keypoints"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["openpose_18", "dwpose_134", "mhr70", "kimodo", "custom"]
+        },
+        "keypoints": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/skeleton_keypoint"
+          }
+        }
+      },
+      "description": "Skeleton-specific spatial anchors used to project posed 3D landmarks into 2D keypoint formats. Missing layout entries are emitted with zero confidence rather than invented."
+    },
+    "bone_mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skeleton_ref", "convention", "map"],
+      "properties": {
+        "skeleton_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "convention": {
+          "type": "string",
+          "enum": ["vrm_humanoid", "mixamo", "ue_mannequin", "rigify", "custom"]
+        },
+        "map": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/vrm_humanoid_role"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Maps canonical VRM humanoid roles to skeleton-specific bone names."
+        }
+      }
+    },
+    "bone_pose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rotation"],
+      "properties": {
+        "rotation": {
+          "$ref": "#/$defs/quat_xyzw",
+          "description": "Bone-local rotation in [x, y, z, w] order. Euler-only persisted state is invalid."
+        },
+        "translation": {
+          "$ref": "#/$defs/vec3",
+          "description": "Optional bone-local translation channel in metres. Omit when the skeleton uses fixed bone lengths."
+        },
+        "scale": {
+          "$ref": "#/$defs/positive_vec3",
+          "description": "Optional bone-local scale channel. Omit for rigid skeletal animation."
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "instance_id", "asset_ref", "skeleton_ref", "transform", "pose", "visible"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "instance_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Stable nonzero instance identifier used by instance-mask and object-id passes."
+        },
+        "asset_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "skeleton_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transform": {
+          "$ref": "#/$defs/transform",
+          "description": "Actor root transform in canonical world space."
+        },
+        "pose": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bones"],
+          "properties": {
+            "bones": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/bone_pose"
+              },
+              "description": "Bone-local pose keyed by skeleton bone name. Missing bones use bind-pose transforms."
+            }
+          }
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "prop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "instance_id", "asset_ref", "transform", "visible"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "instance_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "asset_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "perspective_projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "fov_y_degrees", "near", "far"],
+      "properties": {
+        "type": {"const": "perspective"},
+        "fov_y_degrees": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+        },
+        "near": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "far": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "orthographic_projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "orthographic_height", "near", "far"],
+      "properties": {
+        "type": {"const": "orthographic"},
+        "orthographic_height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "near": {
+          "type": "number"
+        },
+        "far": {
+          "type": "number"
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "instance_id", "transform", "projection"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string"
+        },
+        "instance_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "transform": {
+          "$ref": "#/$defs/transform",
+          "description": "Camera world transform. Camera view direction is local -Z, matching glTF/Three.js cameras; local +Y is camera up before roll."
+        },
+        "projection": {
+          "oneOf": [
+            {"$ref": "#/$defs/perspective_projection"},
+            {"$ref": "#/$defs/orthographic_projection"}
+          ]
+        },
+        "look_at": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target"],
+          "properties": {
+            "target": {"$ref": "#/$defs/vec3"},
+            "up": {"$ref": "#/$defs/vec3"}
+          },
+          "description": "Optional authoring hint used to construct transform. It is non-canonical metadata and must not override transform at render time."
+        }
+      }
+    },
+    "light": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "transform", "color", "intensity", "enabled"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": ["directional", "point", "spot", "area_rect"]
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "color": {
+          "$ref": "#/$defs/color_rgb_linear"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Linear light intensity. Unit interpretation is fixed by renderer documentation and must be constant for deterministic tests."
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "cast_shadow": {
+          "type": "boolean",
+          "default": false
+        },
+        "spot": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "inner_cone_degrees": {"type": "number", "minimum": 0, "maximum": 180},
+            "outer_cone_degrees": {"type": "number", "minimum": 0, "maximum": 180}
+          }
+        },
+        "area": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {"type": "number", "exclusiveMinimum": 0},
+            "height": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background_color": {
+          "$ref": "#/$defs/color_rgb_linear"
+        },
+        "ambient_color": {
+          "$ref": "#/$defs/color_rgb_linear"
+        },
+        "ambient_intensity": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hdri_asset_ref": {
+          "type": "string"
+        }
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      }
+    },
+    "render_pass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "camera_ref", "enabled", "resolution", "output"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "rgb_preview",
+            "depth",
+            "normals_camera",
+            "normals_world",
+            "openpose_keypoints",
+            "dwpose_keypoints",
+            "instance_mask",
+            "camera_metadata",
+            "lighting_metadata"
+          ]
+        },
+        "camera_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "resolution": {
+          "$ref": "#/$defs/resolution"
+        },
+        "output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format"],
+          "properties": {
+            "format": {
+              "type": "string",
+              "enum": ["png", "exr", "json"]
+            },
+            "bit_depth": {
+              "type": "integer",
+              "enum": [8, 16, 32]
+            },
+            "color_space": {
+              "type": "string",
+              "enum": ["linear", "srgb", "none"]
+            },
+            "compression": {
+              "type": "string"
+            }
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Pass-specific parameters. Versioned renderer contracts define accepted keys; unknown keys are preserved but must not affect determinism."
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generator"],
+      "properties": {
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1}
+          }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_scene_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
