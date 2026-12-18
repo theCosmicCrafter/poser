@@ -66,8 +66,8 @@ Direct manipulation in the viewport: drag the block body to move it across the f
 - **Aspect ratio** — 1:1, 2:3, 3:2, 3:4, 4:3, 9:16, 16:9, 21:9.
 - **MP** — output resolution in megapixels (0.5…24).
 - **Export PNG** — download a reference image of the scene (transparent background included).
-- **Export JSON** — download the full scene (figures, camera, background, grid, spin).
-- **Import JSON** — restore a scene file.
+- **Export JSON** — download the full scene as schema version 1: figures, blocks, camera, background, grid, spin and export dimensions.
+- **Import JSON** — restore a scene file. Legacy files containing only figures and blocks remain accepted.
 - **Clear saved scene** — remove the locally saved scene (localStorage) and reset everything.
 
 The scene is automatically saved to localStorage and restored on reload.

@@ -131,9 +131,9 @@
   </div>
   <div class="section">
     <h2>Camera</h2>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:3px"><label>Azimuth</label><input type="range" id="sl-az" min="-180" max="180" value="32" style="flex:1"></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Elevation</label><input type="range" id="sl-el" min="5" max="85" value="22" style="flex:1"></div>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Distance</label><input type="range" id="sl-dist" min="1.5" max="12" step="0.1" value="4.3" style="flex:1"></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:3px"><label>Azimuth</label><input type="range" id="sl-az" min="-180" max="180" step="any" value="32" style="flex:1"></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Elevation</label><input type="range" id="sl-el" min="5" max="85" step="any" value="22" style="flex:1"></div>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><label>Distance</label><input type="range" id="sl-dist" min="1.5" max="12" step="any" value="4.3" style="flex:1"></div>
   </div>
   <div class="section">
     <h2>Scene</h2>
@@ -500,6 +500,7 @@ function importJsonText(text){
   }
   activeBlock = blocks[0] || null;
   select(puppets[0] || null); syncAll();
+  applySceneMetadata(data);
 }
 document.getElementById('btn-export-json').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(exportJson(), null, 2)], { type: 'application/json' });
@@ -516,15 +517,61 @@ document.getElementById('input-import').addEventListener('change', (e) => {
   e.target.value = '';
 });
 
+function exportSettings(){
+  const ratio = parseFloat(document.getElementById('sel-ratio').value);
+  const mp = parseFloat(document.getElementById('sl-mp').value || 4);
+  const width = Math.round(Math.sqrt(mp * 1e6 * ratio) / 2) * 2;
+  const height = Math.round(width / ratio / 2) * 2;
+  return { ratio, mp, width, height };
+}
+function finiteNumber(value){
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : null;
+}
+function applySceneMetadata(data){
+  if (!data || Array.isArray(data)) return;
+  if (data.camera){
+    const az = finiteNumber(data.camera.az);
+    const el = finiteNumber(data.camera.el);
+    const dist = finiteNumber(data.camera.dist);
+    if (az !== null && el !== null && dist !== null){
+      document.getElementById('sl-az').value = az;
+      document.getElementById('sl-el').value = el;
+      document.getElementById('sl-dist').value = dist;
+      positionCamera(az, el, dist);
+    }
+  }
+  const sceneMeta = data.scene || {};
+  const bg = sceneMeta.background ?? data.bg;
+  if (['dark', 'light', 'transparent'].includes(bg)){ document.getElementById('sel-bg').value = bg; setBg(bg); }
+  const gridVisible = sceneMeta.grid ?? data.grid;
+  if (typeof gridVisible === 'boolean') grid.visible = gridVisible;
+  const spin = sceneMeta.spin ?? data.autoRotate;
+  if (typeof spin === 'boolean') controls.autoRotate = spin;
+  if (data.export){
+    if (data.export.ratio !== undefined){
+      const ratio = String(data.export.ratio);
+      const ratioSelect = document.getElementById('sel-ratio');
+      if ([...ratioSelect.options].some(o => o.value === ratio)) ratioSelect.value = ratio;
+    }
+    const mp = finiteNumber(data.export.mp);
+    if (mp !== null) document.getElementById('sl-mp').value = Math.min(24, Math.max(0.5, mp));
+  }
+  updateSceneButtons();
+}
 function exportJson(){
   return {
+    schema_version: 1,
     puppets: puppets.map(p => ({
       id: p.id, orientation: p.orientation, rotY: +p.rotY.toFixed(3), height: +p.height.toFixed(2), lift: +p.lift.toFixed(2), pos: [+p.pos.x.toFixed(3), +p.pos.y.toFixed(3)],
       pose: Object.fromEntries(Object.entries(p.pose).map(([k, v]) => [k, v.map(x => +x.toFixed(3))]))
     })),
     blocks: blocks.map(b => ({
       id: b.id, color: b.color, w: +b.w.toFixed(2), h: +b.h.toFixed(2), d: +b.d.toFixed(2), label: b.label || '', pos: [+b.pos.x.toFixed(2), +b.pos.y.toFixed(2)], rotY: +b.rotY.toFixed(3), lift: +b.lift.toFixed(2)
-    }))
+    })),
+    camera: cameraState(),
+    scene: { background: state.bg, grid: grid.visible, spin: controls.autoRotate },
+    export: exportSettings()
   };
 }
 
@@ -808,23 +855,41 @@ function setCam(name){
   syncCameraSliders();
   scheduleSave();
 }
-function setCamDirect(){
-  const az = THREE.MathUtils.degToRad(parseFloat(document.getElementById('sl-az').value));
-  const el = THREE.MathUtils.degToRad(parseFloat(document.getElementById('sl-el').value));
-  const d  = parseFloat(document.getElementById('sl-dist').value);
-  camera.position.set(d*Math.cos(el)*Math.sin(az), d*Math.sin(el), d*Math.cos(el)*Math.cos(az));
+function positionCamera(azDeg, elDeg, dist){
+  const az = THREE.MathUtils.degToRad(azDeg);
+  const el = THREE.MathUtils.degToRad(elDeg);
   controls.target.set(0, 0.1, 0);
+  camera.position.set(
+    controls.target.x + dist*Math.cos(el)*Math.sin(az),
+    controls.target.y + dist*Math.sin(el),
+    controls.target.z + dist*Math.cos(el)*Math.cos(az)
+  );
   controls.update();
+}
+function setCamDirect(){
+  positionCamera(
+    parseFloat(document.getElementById('sl-az').value),
+    parseFloat(document.getElementById('sl-el').value),
+    parseFloat(document.getElementById('sl-dist').value)
+  );
   scheduleSave();
 }
-function syncCameraSliders(){
+function cameraState(){
   const v = camera.position.clone().sub(controls.target);
   const d = v.length();
   const az = Math.atan2(v.x, v.z);
   const el = Math.asin(v.y / d);
-  document.getElementById('sl-az').value = Math.round(THREE.MathUtils.radToDeg(az));
-  document.getElementById('sl-el').value = Math.round(THREE.MathUtils.radToDeg(el));
-  document.getElementById('sl-dist').value = d.toFixed(1);
+  return {
+    az: +THREE.MathUtils.radToDeg(az).toFixed(2),
+    el: +THREE.MathUtils.radToDeg(el).toFixed(2),
+    dist: +d.toFixed(2)
+  };
+}
+function syncCameraSliders(){
+  const cam = cameraState();
+  document.getElementById('sl-az').value = cam.az.toFixed(2);
+  document.getElementById('sl-el').value = cam.el.toFixed(2);
+  document.getElementById('sl-dist').value = cam.dist.toFixed(2);
 }
 
 function updateSceneButtons(){
@@ -855,22 +920,27 @@ for (const id of ['sl-az','sl-el','sl-dist']){
 controls.addEventListener('change', syncCameraSliders);
 document.getElementById('sel-bg').addEventListener('change', (e) => setBg(e.target.value));
 document.getElementById('btn-export').addEventListener('click', () => {
-  const r = parseFloat(document.getElementById('sel-ratio').value);
-  const mp = parseFloat(document.getElementById('sl-mp').value || 4);
-  const w = Math.round(Math.sqrt(mp * 1e6 * r) / 2) * 2;
-  const h = Math.round(w / r / 2) * 2;
+  const settings = exportSettings();
+  const w = settings.width;
+  const h = settings.height;
   for (const p of puppets){ p.ring && (p.ring.visible = false); p.marker && (p.marker.visible = false); }
   for (const b of blocks){ if (b.ring) b.ring.visible = false; if (b.grip) b.grip.visible = false; }
   for (const p of puppets) for (const hd of p.handles){
     hd.visible = hd.userData.joint !== 'hip';
     hd.material.color.set(0x6b7480);
   }
-  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
-  const a = document.createElement('a');
-  a.href = renderer.domElement.toDataURL('image/png'); a.download = `poser-scene-${w}x${h}px.png`; a.click();
-  renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  refreshRings();
+  const previousPixelRatio = renderer.getPixelRatio();
+  try {
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+    const a = document.createElement('a');
+    a.href = renderer.domElement.toDataURL('image/png'); a.download = `poser-scene-${w}x${h}px.png`; a.click();
+  } finally {
+    renderer.setPixelRatio(previousPixelRatio);
+    renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    refreshRings();
+  }
 });
 
 function syncHumanSliders(){
@@ -935,13 +1005,10 @@ const STORAGE_KEY = 'poser-scene-v1';
 let saveTimer = null;
 function saveScene(){
   try {
-    const az = parseFloat(document.getElementById('sl-az').value);
-    const el = parseFloat(document.getElementById('sl-el').value);
-    const dist = parseFloat(document.getElementById('sl-dist').value);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       puppets: exportJson().puppets,
       blocks: exportJson().blocks,
-      camera: { az, el, dist },
+      camera: cameraState(),
       autoRotate: controls.autoRotate,
       grid: grid.visible,
       bg: state.bg,
