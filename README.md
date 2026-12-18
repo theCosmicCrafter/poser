@@ -8,19 +8,19 @@ pipelines): arrange one or more stylized figures in a scene, set camera,
 background, aspect ratio and resolution — then export a reference image (PNG)
 or a scene file (JSON).
 
-Standalone single-file app — no build, no dependencies beyond a local browser
-and the Three.js CDN.
+Standalone single-file app — no build step or external network dependency;
+the required Three.js modules are vendored in this repository.
 
 Try it: https://domg73.github.io/poser
 
 
-## SA3D / ComfyUI vertical slice (GATE 3)
+## SA3D / ComfyUI scene suite
 
 This repository now also contains the clean-room SA3D canonical scene core:
 
 - `schemas/scene.schema.json` — versioned quaternion-only canonical scene contract.
 - `src/poser_core/` — local-first Python/NumPy validation, coordinate conversion, FK/IK, GLB loading, keypoint projection, and deterministic CPU conditioning renderer.
-- `comfyui_nodes/` — ComfyUI V3 adapter nodes (`SA3DSceneLoad`, `SA3DSceneEditor`, `SA3DRenderPasses`, `SA3DSceneExport`).
+- `comfyui_nodes/` — ComfyUI V3 adapter nodes for scene loading/editing/export, deterministic render passes, pose import/library export, and Blender synchronization.
 - `web/sa3d_scene_editor/` — lightweight Three.js authoring preview with orbit camera controls, FK commits, MVP two-bone IK, and canonical scene hash display.
 - `src/poser_core/pose_library.py` / `pose_import.py` — versioned pose-library JSON round trips and weak monocular OpenPose-to-IK ingestion.
 - `src/poser_core/bridge.py` + `bridges/blender/` — core-safe out-of-process Blender file bridge contract and isolated Blender-hosted adapter; no `bpy` or GPL runtime import enters the core package.
@@ -32,7 +32,8 @@ Run the core verification suite:
 python -m venv .venv
 .venv/Scripts/python -m pip install -e '.[test]'   # Windows
 # or: .venv/bin/python -m pip install -e '.[test]'  # Linux/macOS
-.venv/Scripts/python -m pytest -q
+.venv/Scripts/python -m pytest -q   # Windows
+# or: .venv/bin/python -m pytest -q  # Linux/macOS
 ```
 
 The core package intentionally does not depend on Torch, CUDA, bpy, OpenCV, PyOpenGL, or GPL libraries. ComfyUI supplies Torch at runtime only for tensor materialization.
